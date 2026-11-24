@@ -1,0 +1,32 @@
+{
+  "name": "fintrace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FinTrace — Financial Intelligence, Temporal Analysis & Evidence Graph",
+  "workspaces": [
+    "frontend",
+    "backend/api",
+    "backend/engines/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -p \"[{name}]\" -n \"API,WEB\" -c \"cyan,magenta\" \"npm run dev --workspace=@fintrace/api\" \"npm run dev --workspace=@fintrace/web\"",
+    "dev:api": "npm run dev --workspace=@fintrace/api",
+    "dev:web": "npm run dev --workspace=@fintrace/web",
+    "build": "npm run build --workspace=@fintrace/e1-search && npm run build --workspace=@fintrace/e2-data && npm run build --workspace=@fintrace/e3-process && npm run build --workspace=@fintrace/e4-scraper && npm run build --workspace=@fintrace/api && npm run build --workspace=@fintrace/web",
+    "test": "npm run test:e1 && npm run test:e2 && npm run test:e3 && npm run test:api",
+    "test:e1": "npm run test --workspace=@fintrace/e1-search",
+    "test:e2": "npm run test --workspace=@fintrace/e2-data",
+    "test:e3": "npm run test --workspace=@fintrace/e3-process",
+    "test:e4": "npm run test --workspace=@fintrace/e4-scraper",
+    "test:api": "npm run test --workspace=@fintrace/api",
+    "db:up": "docker compose up -d",
+    "db:migrate": "npm run db:migrate --workspace=@fintrace/e2-data",
+    "db:seed": "npm run db:seed --workspace=@fintrace/e2-data",
+    "db:setup": "npm run db:setup --workspace=@fintrace/e2-data"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
+
