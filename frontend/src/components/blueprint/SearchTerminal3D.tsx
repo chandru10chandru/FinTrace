@@ -1,0 +1,262 @@
+import React, { useState, useRef } from 'react';
+import { Search, Building2, Calendar, Sparkles, ChevronRight } from 'lucide-react';
+import { Company } from '../../types';
+import { ALL_REPORTING_PERIODS } from '../../services/api';
+
+interface SearchTerminal3DProps {
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
+  onRunSearch: (query: string) => void;
+  isSearching: boolean;
+  dockedCompany: Company | null;
+  setDockedCompany: (company: Company | null) => void;
+  companies: Company[];
+  selectedCompany: string;
+  setSelectedCompany: (sym: string) => void;
+  selectedPeriod: string;
+  setSelectedPeriod: (period: string) => void;
+}
+
+export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
+  searchQuery,
+  setSearchQuery,
+  onRunSearch,
+  isSearching,
+  dockedCompany,
+  setDockedCompany,
+  companies,
+  selectedCompany,
+  setSelectedCompany,
+  selectedPeriod,
+  setSelectedPeriod,
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [rotateX, setRotateX] = useState(0);
+  const [rotateY, setRotateY] = useState(0);
+  const [mousePos, setMousePos] = useState({ x: 50, y: 50 });
+  const [isHovered, setIsHovered] = useState(false);
+  const [autocompleteOpen, setAutocompleteOpen] = useState(false);
+
+  // Mouse tilt tracking for 3D physics
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    const rotX = ((y - centerY) / centerY) * -6; // max 6 deg tilt
+    const rotY = ((x - centerX) / centerX) * 8; // max 8 deg tilt
+
+    setRotateX(rotX);
+    setRotateY(rotY);
+    setMousePos({
+      x: (x / rect.width) * 100,
+      y: (y / rect.height) * 100,
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setRotateX(0);
+    setRotateY(0);
+    setIsHovered(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAutocompleteOpen(false);
+    onRunSearch(searchQuery);
+  };
+
+  // Filter autocomplete suggestions
+  const matchingCompanies = companies.filter(
+    (c) =>
+      c.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <div
+      className="relative w-full max-w-3xl mx-auto py-1.5"
+      style={{ perspective: '1200px' }}
+      ref={containerRef}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={handleMouseLeave}
+    >
+      {/* 3D Animated Card with Levitation and Gyro Tilt */}
+      <div
+        className={`relative transition-transform duration-200 ease-out ${!isHovered ? 'animate-levitate-3d' : ''}`}
+        style={{
+          transform: `rotateX(${rotateX}deg) rotateY(${rotateY}deg) ${isHovered ? 'scale3d(1.02, 1.02, 1.02)' : 'scale3d(1, 1, 1)'}`,
+          transformStyle: 'preserve-3d',
+        }}
+      >
+        {/* Radiant Flowing Gradient Border Halo */}
+        <div className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-[#F26522] via-[#FFA057] to-[#3B82F6] opacity-75 blur-md animate-gradient-flow" />
+
+        {/* Outer 3D Shell */}
+        <div className="relative rounded-2xl bg-white/95 backdrop-blur-xl border border-white/80 p-3 shadow-[0_20px_50px_-10px_rgba(242,101,34,0.30)]">
+          {/* Dynamic Specular Reflection Light Sheen */}
+          <div
+            className="absolute inset-0 rounded-2xl pointer-events-none transition-opacity duration-300"
+            style={{
+              background: `radial-gradient(circle 350px at ${mousePos.x}% ${mousePos.y}%, rgba(255,255,255,0.65), transparent 70%)`,
+              opacity: isHovered ? 1 : 0.25,
+            }}
+          />
+
+          {/* Form Content */}
+          <form onSubmit={handleSubmit} className="relative z-10 flex items-center gap-2">
+            <div className="flex items-center pl-2 shrink-0">
+              <Search className="w-5 h-5 text-[#F26522] drop-shadow-xs" />
+            </div>
+
+            {/* Docked Scoped Company Pill (Two-Stage Inquiry Mode) */}
+            {dockedCompany && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-100/90 text-[#F26522] border border-orange-300 font-mono text-xs font-bold shrink-0 shadow-2xs animate-fadeIn">
+                <span>🏢 {dockedCompany.symbol}</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDockedCompany(null);
+                    setSelectedCompany('ALL');
+                  }}
+                  className="hover:text-black ml-1 cursor-pointer font-bold transition-colors"
+                  title="Clear Scoped Company"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {/* Search Input */}
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setAutocompleteOpen(true);
+              }}
+              onFocus={() => setAutocompleteOpen(true)}
+              placeholder={
+                dockedCompany
+                  ? `Inquire ${dockedCompany.name} (e.g. Q2 margins, debt covenants, revenue growth)...`
+                  : 'Search corporate disclosures, debt covenants, revenue margins...'
+              }
+              className="w-full bg-transparent px-3 py-2.5 text-xs sm:text-sm text-gray-950 placeholder-gray-400 focus:outline-none font-medium"
+            />
+
+            {/* 3D Action Button */}
+            <button
+              type="submit"
+              disabled={isSearching}
+              className="px-6 py-2.5 bg-gradient-to-r from-[#F26522] to-[#ff7a3d] hover:from-[#e05a1a] hover:to-[#f26522] text-white text-xs font-bold rounded-xl transition-all shadow-[0_4px_16px_rgba(242,101,34,0.35)] shrink-0 active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-1.5 tracking-wide"
+            >
+              {isSearching ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Synthesizing...</span>
+                </>
+              ) : dockedCompany ? (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Generate Report</span>
+                </>
+              ) : (
+                <>
+                  <span>Search</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Autocomplete Equities Dropdown */}
+          {autocompleteOpen && searchQuery.trim().length >= 1 && (
+            <div className="absolute top-full left-0 right-0 mt-3 bg-white/98 backdrop-blur-2xl rounded-2xl shadow-2xl border border-black/10 overflow-hidden z-40 max-h-72 overflow-y-auto divide-y divide-black/5 text-left">
+              <div className="px-4 py-2 bg-gray-50/90 text-[10px] font-mono text-gray-400 uppercase tracking-wider font-semibold flex items-center justify-between">
+                <span>MATCHING EQUITIES (BSE · NSE)</span>
+                <span>CLICK TO DOCK SCOPE</span>
+              </div>
+              {matchingCompanies.slice(0, 6).map((comp) => (
+                <div
+                  key={comp.symbol}
+                  onMouseDown={() => {
+                    setDockedCompany(comp);
+                    setSelectedCompany(comp.symbol);
+                    setSearchQuery('');
+                    setAutocompleteOpen(false);
+                  }}
+                  className="p-3.5 hover:bg-orange-50/80 transition-colors flex items-center justify-between cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-orange-100 text-[#F26522] group-hover:bg-[#F26522] group-hover:text-white transition-colors">
+                      {comp.symbol}
+                    </span>
+                    <div>
+                      <div className="text-xs font-bold text-gray-950 group-hover:text-[#F26522] transition-colors">
+                        {comp.name}
+                      </div>
+                      <div className="text-[10px] text-gray-400 font-medium">
+                        {comp.sector} &middot; {comp.industry}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 group-hover:border-emerald-300">
+                    Dock Company &rarr;
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Scope Filter Pills Below Search Terminal */}
+      <div className="flex flex-wrap items-center justify-center gap-2 pt-3 text-xs">
+        <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-black/5 shadow-2xs hover:border-orange-300 transition-colors">
+          <Building2 className="w-3.5 h-3.5 text-[#F26522]" />
+          <select
+            value={selectedCompany}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSelectedCompany(val);
+              if (val === 'ALL') {
+                setDockedCompany(null);
+              } else {
+                const found = companies.find((c) => c.symbol === val);
+                if (found) setDockedCompany(found);
+              }
+            }}
+            className="bg-transparent focus:outline-none text-xs font-semibold text-gray-800 cursor-pointer max-w-[200px] truncate"
+          >
+            <option value="ALL">🏢 All Companies ({companies.length})</option>
+            {companies.map((c) => (
+              <option key={c.symbol} value={c.symbol}>
+                {c.name} ({c.symbol})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-black/5 shadow-2xs hover:border-emerald-300 transition-colors">
+          <Calendar className="w-3.5 h-3.5 text-[#10B981]" />
+          <select
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(e.target.value)}
+            className="bg-transparent focus:outline-none text-xs font-semibold text-gray-800 cursor-pointer"
+          >
+            {ALL_REPORTING_PERIODS.map((p) => (
+              <option key={p} value={p}>
+                {p === 'ALL' ? '📅 All Reporting Periods' : p}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+};
