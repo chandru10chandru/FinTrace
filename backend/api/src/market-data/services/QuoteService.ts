@@ -1,10 +1,12 @@
 import { MarketQuote } from '../contracts/MarketDataTypes.js';
 import { UpstoxClient } from '../providers/upstox/UpstoxClient.js';
+import { IndianStockMarketApiAdapter } from '../providers/indian-stock-market-api/IndianStockMarketApiAdapter.js';
 import { MarketInstrumentRepository } from '../repositories/MarketInstrumentRepository.js';
 
 export class QuoteService {
   private static quoteCache = new Map<string, MarketQuote>();
   private static upstoxClient = new UpstoxClient();
+  private static indianStockClient = new IndianStockMarketApiAdapter();
 
   public static updateQuote(quote: MarketQuote): void {
     // Cache by instrument ID and symbol
@@ -32,23 +34,60 @@ export class QuoteService {
       ? await MarketInstrumentRepository.findById(Number(identifier))
       : await MarketInstrumentRepository.findBySymbol(identifier);
 
-    if (!inst) {
-      return null;
+    const symbolToQuery = inst ? inst.symbol : identifier;
+    const exchange = inst ? inst.exchange : 'NSE';
+
+    // 1. If Upstox has a valid configured token, prioritize Upstox live feed
+    if (this.upstoxClient.hasValidToken && inst) {
+      try {
+        const providerKey = inst.isin
+          ? `${inst.exchange}_EQ|${inst.isin}`
+          : `${inst.exchange}_INDEX|${inst.symbol}`;
+
+        const quote = await this.upstoxClient.fetchQuote(providerKey, {
+          instrumentId: inst.id,
+          symbol: inst.symbol,
+          tradingSymbol: inst.tradingSymbol,
+          exchange: inst.exchange,
+        });
+
+        this.updateQuote(quote);
+        return quote;
+      } catch (err: any) {
+        console.warn(`[QuoteService] Upstox error for ${symbolToQuery} (${err.message}). Falling back to Indian Stock Market API.`);
+      }
     }
 
-    const providerKey = inst.isin
-      ? `${inst.exchange}_EQ|${inst.isin}`
-      : `${inst.exchange}_INDEX|${inst.symbol}`;
+    // 2. Primary free zero-auth resolver: 0xramm/Indian-Stock-Market-API adapter
+    try {
+      const quote = await this.indianStockClient.fetchQuote(symbolToQuery);
+      if (inst) {
+        quote.instrumentId = inst.id;
+        quote.tradingSymbol = inst.tradingSymbol;
+        quote.exchange = inst.exchange;
+      }
+      this.updateQuote(quote);
+      return quote;
+    } catch (err: any) {
+      console.warn(`[QuoteService] Indian Stock Market API resolver failed for ${symbolToQuery}: ${err.message}`);
+    }
 
-    const quote = await this.upstoxClient.fetchQuote(providerKey, {
-      instrumentId: inst.id,
-      symbol: inst.symbol,
-      tradingSymbol: inst.tradingSymbol,
-      exchange: inst.exchange,
-    });
+    // 3. Fallback to Upstox built-in baseline
+    if (inst) {
+      const providerKey = inst.isin
+        ? `${inst.exchange}_EQ|${inst.isin}`
+        : `${inst.exchange}_INDEX|${inst.symbol}`;
+      const quote = await this.upstoxClient.fetchQuote(providerKey, {
+        instrumentId: inst.id,
+        symbol: inst.symbol,
+        tradingSymbol: inst.tradingSymbol,
+        exchange: inst.exchange,
+      });
+      this.updateQuote(quote);
+      return quote;
+    }
 
-    this.updateQuote(quote);
-    return quote;
+    return null;
   }
 
   public static async getAllQuotes(): Promise<MarketQuote[]> {

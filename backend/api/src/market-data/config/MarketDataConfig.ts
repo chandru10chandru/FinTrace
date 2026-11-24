@@ -20,6 +20,15 @@ export interface MarketDataConfigValues {
     wsUrl: string;
     hasValidToken: boolean;
   };
+  indianStockMarketApi: {
+    baseUrl: string;
+    enabled: boolean;
+  };
+  nseMcp: {
+    bhavcopyUrl: string;
+    snapshotUrl: string;
+    enabled: boolean;
+  };
   storage: {
     nseReportsDir: string;
     bseReportsDir: string;
@@ -52,6 +61,15 @@ export class MarketDataConfig {
           apiBaseUrl: process.env.UPSTOX_API_BASE_URL || 'https://api.upstox.com',
           wsUrl: process.env.UPSTOX_WS_URL || 'wss://api.upstox.com/v3/feed/market-data-feed',
           hasValidToken,
+        },
+        indianStockMarketApi: {
+          baseUrl: process.env.INDIAN_STOCK_MARKET_API_URL || 'https://indian-stock-market-api.vercel.app',
+          enabled: process.env.INDIAN_STOCK_MARKET_API_ENABLED !== 'false',
+        },
+        nseMcp: {
+          bhavcopyUrl: process.env.NSE_MCP_BHAVCOPY_URL || 'https://mcp.nseindia.in/bhavcopy/cm/mcp',
+          snapshotUrl: process.env.NSE_MCP_SNAPSHOT_URL || 'https://mcp.nseindia.in/market/snapshot/mcp',
+          enabled: process.env.NSE_MCP_ENABLED !== 'false',
         },
         storage: {
           nseReportsDir: process.env.NSE_DATA_REPORTS_DIR || path.resolve(__dirname, '../../../../data/reports/nse'),

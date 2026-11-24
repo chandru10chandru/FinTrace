@@ -9,8 +9,13 @@ import { MarketDataConfig } from '../config/MarketDataConfig.js';
 import { IngestionJobRepository } from '../repositories/IngestionJobRepository.js';
 import { CorporateFilingRepository } from '../repositories/CorporateFilingRepository.js';
 import { Exchange, Timeframe } from '../contracts/MarketDataTypes.js';
+import { IndianStockMarketApiAdapter } from '../providers/indian-stock-market-api/IndianStockMarketApiAdapter.js';
+import { NseMcpClient } from '../providers/nse-mcp/NseMcpClient.js';
 
 export const marketRouter = Router();
+
+const indianStockClient = new IndianStockMarketApiAdapter();
+const nseMcpClient = new NseMcpClient();
 
 /**
  * GET /api/market/instruments
@@ -268,6 +273,160 @@ marketRouter.get('/companies/:id/filings', async (req: Request, res: Response, n
       data: filings,
     });
   } catch (err) {
+    next(err);
+  }
+});
+
+// ==============================================================================
+// 0xramm/Indian-Stock-Market-API Integration Routes
+// ==============================================================================
+
+/**
+ * GET /api/market/indian-stocks/quote/:symbol
+ * Real-time Indian stock quote via 0xramm/Indian-Stock-Market-API adapter
+ */
+marketRouter.get('/market/indian-stocks/quote/:symbol', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const symbol = req.params.symbol;
+    const quote = await indianStockClient.fetchQuote(symbol);
+    res.json({
+      success: true,
+      provider: '0xramm/Indian-Stock-Market-API',
+      data: quote,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/market/indian-stocks/search?q=...
+ * Search Indian equities and indices by keyword
+ */
+marketRouter.get('/market/indian-stocks/search', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const q = (req.query.q as string) || '';
+    if (!q.trim()) {
+      res.json({ success: true, count: 0, data: [] });
+      return;
+    }
+    const results = await indianStockClient.searchStocks(q);
+    res.json({
+      success: true,
+      count: results.length,
+      data: results,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ==============================================================================
+// Official NSE MCP (Model Context Protocol) Integration Routes
+// ==============================================================================
+
+/**
+ * GET /api/market/nse-mcp/tools
+ * Discover tools exposed by the NSE Model Context Protocol server
+ */
+marketRouter.get('/market/nse-mcp/tools', async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const tools = await nseMcpClient.listTools();
+    res.json({
+      success: true,
+      specification: 'https://www.nseindia.in/nse-mcp',
+      count: tools.length,
+      tools,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/market/nse-mcp/call
+ * Execute an MCP tool on the NSE server
+ */
+marketRouter.post('/market/nse-mcp/call', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { name, arguments: args } = req.body;
+    if (!name) {
+      res.status(400).json({ error: { message: 'Missing tool name' } });
+      return;
+    }
+    const result = await nseMcpClient.executeTool(name, args || {});
+    res.json({
+      success: true,
+      tool: name,
+      result,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/market/nse-mcp/bhavcopy/:date
+ * Fetch official statutory Capital Market Bhavcopy for a date
+ */
+marketRouter.get('/market/nse-mcp/bhavcopy/:date?', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const date = req.params.date;
+    const records = await nseMcpClient.getBhavcopy(date);
+    res.json({
+      success: true,
+      date: date || new Date().toISOString().split('T')[0],
+      count: records.length,
+      data: records,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/mcp/nse
+ * Standard Streamable HTTP / JSON-RPC 2.0 MCP Endpoint for external AI Agents
+ */
+marketRouter.post('/mcp/nse', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { jsonrpc, id, method, params } = req.body;
+
+    if (method === 'tools/list') {
+      const tools = await nseMcpClient.listTools();
+      res.json({
+        jsonrpc: '2.0',
+        id,
+        result: { tools },
+      });
+      return;
+    }
+
+    if (method === 'tools/call') {
+      const toolName = params?.name;
+      const toolArgs = params?.arguments || {};
+      const result = await nseMcpClient.executeTool(toolName, toolArgs);
+      res.json({
+        jsonrpc: '2.0',
+        id,
+        result: {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(result, null, 2),
+            },
+          ],
+        },
+      });
+      return;
+    }
+
+    res.status(400).json({
+      jsonrpc: '2.0',
+      id,
+      error: { code: -32601, message: `Method '${method}' not found` },
+    });
+  } catch (err: any) {
     next(err);
   }
 });

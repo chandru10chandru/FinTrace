@@ -20,6 +20,9 @@ export * from './providers/sebi/SebiAcademicAdapter.js';
 export * from './providers/tejhq/TejHqEvaluationAdapter.js';
 export * from './providers/adapters/FutureBrokerAdapters.js';
 
+export * from './providers/indian-stock-market-api/IndianStockMarketApiAdapter.js';
+export * from './providers/nse-mcp/NseMcpClient.js';
+
 export * from './repositories/MarketInstrumentRepository.js';
 export * from './repositories/MarketBarRepository.js';
 export * from './repositories/CorporateFilingRepository.js';

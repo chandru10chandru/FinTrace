@@ -616,3 +616,60 @@ export async function fetchHistoricalCandles(instrumentId: number, timeframe = '
   }
   return points;
 }
+
+// ==============================================================================
+// 0xramm/Indian-Stock-Market-API & NSE MCP Client Helpers
+// ==============================================================================
+
+export async function fetchIndianStockQuote(symbol: string): Promise<any> {
+  try {
+    const res = await fetch(`/api/market/indian-stocks/quote/${encodeURIComponent(symbol)}`);
+    if (res.ok) {
+      const json = await res.json();
+      return json.data;
+    }
+  } catch (err) {
+    console.warn(`Failed to fetch Indian stock quote for ${symbol}:`, err);
+  }
+  return null;
+}
+
+export async function searchIndianStocks(query: string): Promise<Array<{ symbol: string; name: string; exchange: string }>> {
+  try {
+    const res = await fetch(`/api/market/indian-stocks/search?q=${encodeURIComponent(query)}`);
+    if (res.ok) {
+      const json = await res.json();
+      return json.data || [];
+    }
+  } catch (err) {
+    console.warn(`Failed to search Indian stocks for ${query}:`, err);
+  }
+  return [];
+}
+
+export async function fetchNseMcpTools(): Promise<any[]> {
+  try {
+    const res = await fetch(`/api/market/nse-mcp/tools`);
+    if (res.ok) {
+      const json = await res.json();
+      return json.tools || [];
+    }
+  } catch (err) {
+    console.warn('Failed to fetch NSE MCP tools:', err);
+  }
+  return [];
+}
+
+export async function fetchNseMcpBhavcopy(date?: string): Promise<any[]> {
+  try {
+    const path = date ? `/api/market/nse-mcp/bhavcopy/${date}` : `/api/market/nse-mcp/bhavcopy`;
+    const res = await fetch(path);
+    if (res.ok) {
+      const json = await res.json();
+      return json.data || [];
+    }
+  } catch (err) {
+    console.warn('Failed to fetch NSE MCP Bhavcopy:', err);
+  }
+  return [];
+}
