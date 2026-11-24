@@ -69,12 +69,27 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
     onRunSearch(searchQuery);
   };
 
-  // Filter autocomplete suggestions
-  const matchingCompanies = companies.filter(
-    (c) =>
-      c.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter autocomplete suggestions with prefix weighting
+  const queryClean = searchQuery.trim().toLowerCase();
+  const matchingCompanies = queryClean
+    ? companies
+        .filter(
+          (c) =>
+            c.symbol.toLowerCase().includes(queryClean) ||
+            c.name.toLowerCase().includes(queryClean)
+        )
+        .sort((a, b) => {
+          const aExact = a.symbol.toLowerCase() === queryClean;
+          const bExact = b.symbol.toLowerCase() === queryClean;
+          if (aExact && !bExact) return -1;
+          if (!aExact && bExact) return 1;
+          const aStarts = a.symbol.toLowerCase().startsWith(queryClean);
+          const bStarts = b.symbol.toLowerCase().startsWith(queryClean);
+          if (aStarts && !bStarts) return -1;
+          if (!aStarts && bStarts) return 1;
+          return 0;
+        })
+    : [];
 
   return (
     <div
@@ -233,7 +248,7 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
             }}
             className="bg-transparent focus:outline-none text-xs font-semibold text-gray-800 cursor-pointer max-w-[200px] truncate"
           >
-            <option value="ALL">🏢 All Companies ({companies.length})</option>
+            <option value="ALL">🏢 All Indian Listed Equities ({companies.length ? companies.length.toLocaleString() : '2,644'})</option>
             {companies.map((c) => (
               <option key={c.symbol} value={c.symbol}>
                 {c.name} ({c.symbol})

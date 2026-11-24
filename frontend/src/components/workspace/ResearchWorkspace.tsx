@@ -46,7 +46,7 @@ import { MarketIndicesStrip } from '../blueprint/MarketIndicesStrip';
 import { InstitutionalReportView, UnifiedResearchReport } from '../blueprint/InstitutionalReportView';
 import { RunningTickerTape } from '../blueprint/RunningTickerTape';
 import { SearchTerminal3D } from '../blueprint/SearchTerminal3D';
-import { getCompanyFundamentals } from '../../services/marketApi';
+import { getCompanyFundamentals, fetchLiveFundamentals } from '../../services/marketApi';
 
 export type WorkspaceTab =
   | 'market'
@@ -117,13 +117,27 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
   const [liveCmp, setLiveCmp] = useState<number>(4125.50);
   const [priceFlash, setPriceFlash] = useState<'up' | 'down' | null>(null);
 
-  // Synchronize screener symbol with selected company
+  // Synchronize screener symbol with selected company and live market data
   useEffect(() => {
     const sym = selectedCompany !== 'ALL' ? selectedCompany : 'TCS';
     setScreenerSymbol(sym);
     const data = getCompanyFundamentals(sym);
     setScreenerFundamentals(data);
     setLiveCmp(data.metrics.currentPrice);
+
+    let isMounted = true;
+    fetchLiveFundamentals(sym).then((liveData) => {
+      if (isMounted && liveData) {
+        setScreenerFundamentals(liveData);
+        if (liveData.metrics?.currentPrice) {
+          setLiveCmp(liveData.metrics.currentPrice);
+        }
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
   }, [selectedCompany]);
 
   // Live stock market tick engine simulating real-time market data during trading session
@@ -219,7 +233,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       const targetName = companies.find(c => c.symbol === targetSym)?.name || targetSym;
 
       try {
-        const reportRes = await fetch('http://localhost:3001/api/search/report', {
+        const reportRes = await fetch('/api/search/report', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -725,7 +739,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                           }}
                           className="bg-white/90 border border-black/10 rounded-lg px-2.5 py-1 text-xs font-medium text-gray-800 cursor-pointer max-w-[180px] truncate"
                         >
-                          <option value="ALL">🏢 All Companies ({companies.length})</option>
+                          <option value="ALL">🏢 All Indian Listed Equities ({companies.length ? companies.length.toLocaleString() : '2,644'})</option>
                           {companies.map((c) => (
                             <option key={c.symbol} value={c.symbol}>
                               {c.symbol} &middot; {c.name}

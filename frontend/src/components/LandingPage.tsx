@@ -293,7 +293,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       }}
                       className="bg-transparent focus:outline-none cursor-pointer text-xs"
                     >
-                      <option value="ALL">All Companies</option>
+                      <option value="ALL">All Indian Listed Equities (2,600+)</option>
                       <option value="TATAMOTORS">Tata Motors Limited</option>
                       <option value="TCS">Tata Consultancy Services</option>
                       <option value="INFY">Infosys Limited</option>

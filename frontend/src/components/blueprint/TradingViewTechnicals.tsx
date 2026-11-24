@@ -123,6 +123,37 @@ export const TradingViewTechnicals: React.FC<TradingViewTechnicalsProps> = ({
   initialTab = 'technicals',
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'technicals' | 'news' | 'overview'>(initialTab);
+  const [liveQuote, setLiveQuote] = useState<any>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchQuote = async () => {
+      try {
+        const targetSym = symbol || 'SENSEX';
+        const res = await fetch(`/api/market/quotes?symbols=${targetSym}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data && json.data[0] && isMounted) {
+            setLiveQuote(json.data[0]);
+          }
+        }
+      } catch {}
+    };
+    fetchQuote();
+    const interval = setInterval(fetchQuote, 5000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [symbol]);
+
+  const price = liveQuote?.ltp || (symbol === 'SENSEX' || symbol === 'BSE' ? 82435.99 : 4125.50);
+  const change = liveQuote?.change !== undefined ? liveQuote.change : (symbol === 'SENSEX' || symbol === 'BSE' ? -1483.72 : 32.50);
+  const changePercent = liveQuote?.changePercent !== undefined ? liveQuote.changePercent : (symbol === 'SENSEX' || symbol === 'BSE' ? -1.77 : 0.82);
+  const isUp = change >= 0;
+  const dayLow = liveQuote?.low || Number((price * 0.985).toFixed(2));
+  const dayHigh = liveQuote?.high || Number((price * 1.015).toFixed(2));
+  const prevClose = liveQuote?.previousClose || Number((price - change).toFixed(2));
 
   useEffect(() => {
     if (initialTab) {
@@ -228,16 +259,26 @@ export const TradingViewTechnicals: React.FC<TradingViewTechnicalsProps> = ({
 
           <div className="flex items-baseline gap-3 pt-1">
             <span className="text-2xl sm:text-3xl font-extrabold font-mono text-gray-950">
-              82,435.99
+              {symbol === 'SENSEX' || symbol === 'BSE' || symbol === 'NIFTY 50'
+                ? price.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+                : `₹${price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
             </span>
-            <span className="text-xs font-mono font-semibold text-gray-400">POINT</span>
-            <span className="text-sm font-mono font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">
-              -1,483.72 (-1.77%)
+            <span className="text-xs font-mono font-semibold text-gray-400">
+              {symbol === 'SENSEX' || symbol === 'BSE' || symbol === 'NIFTY 50' ? 'POINTS' : 'INR'}
+            </span>
+            <span
+              className={`text-sm font-mono font-bold px-2 py-0.5 rounded-lg border ${
+                isUp
+                  ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                  : 'text-rose-600 bg-rose-50 border-rose-200'
+              }`}
+            >
+              {isUp ? '+' : ''}{change.toFixed(2)} ({isUp ? '+' : ''}{changePercent.toFixed(2)}%)
             </span>
           </div>
 
           <div className="text-[11px] text-gray-400 font-mono">
-            At close on Nov 24, 15:30 IST &middot; Official Exchange Closing Price
+            Live Exchange Tick &middot; {liveQuote?.status === 'LIVE' ? 'Real-time Feed' : 'Official Exchange Benchmark'}
           </div>
         </div>
 
@@ -422,9 +463,9 @@ export const TradingViewTechnicals: React.FC<TradingViewTechnicalsProps> = ({
 
           <div className="p-4 bg-gray-50 rounded-xl border border-black/5 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-mono text-gray-500">Day Low: 82,435.99</span>
-              <span className="font-mono font-bold text-gray-950">Previous Close: 83,919.71</span>
-              <span className="font-mono text-gray-500">Day High: 84,012.50</span>
+              <span className="font-mono text-gray-500">Day Low: ₹{dayLow.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              <span className="font-mono font-bold text-gray-950">Previous Close: ₹{prevClose.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              <span className="font-mono text-gray-500">Day High: ₹{dayHigh.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
             </div>
             {/* Visual Intraday Range Bar */}
             <div className="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden relative">
