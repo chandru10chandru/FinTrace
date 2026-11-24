@@ -1,0 +1,30 @@
+{
+  "name": "@fintrace/e4-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FinTrace Concurrent Market Web Scraping & Public Exchange Ingestion Engine",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fintrace/e1-search": "*",
+    "@fintrace/e2-data": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.9",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^2.1.8"
+  }
+}
