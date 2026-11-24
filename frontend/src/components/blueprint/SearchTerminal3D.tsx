@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { Search, Building2, Calendar, Sparkles, ChevronRight } from 'lucide-react';
+import { Search, Calendar, Sparkles, ChevronRight } from 'lucide-react';
 import { Company } from '../../types';
 import { ALL_REPORTING_PERIODS } from '../../services/api';
+import { CompanySelectorCombobox } from '../common/CompanySelectorCombobox';
 
 interface SearchTerminal3DProps {
   searchQuery: string;
@@ -93,7 +94,7 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
 
   return (
     <div
-      className="relative w-full max-w-3xl mx-auto py-1.5"
+      className="relative z-40 w-full max-w-3xl mx-auto py-1.5"
       style={{ perspective: '1200px' }}
       ref={containerRef}
       onMouseMove={handleMouseMove}
@@ -178,7 +179,14 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
               ) : dockedCompany ? (
                 <>
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Generate Report</span>
+                  <span>{searchQuery.trim() ? 'Generate Report' : 'Company Details'}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </>
+              ) : !searchQuery.trim() && selectedCompany !== 'ALL' ? (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Company Details</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </>
               ) : (
                 <>
@@ -231,31 +239,20 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
       </div>
 
       {/* Scope Filter Pills Below Search Terminal */}
-      <div className="flex flex-wrap items-center justify-center gap-2 pt-3 text-xs">
-        <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-black/5 shadow-2xs hover:border-orange-300 transition-colors">
-          <Building2 className="w-3.5 h-3.5 text-[#F26522]" />
-          <select
-            value={selectedCompany}
-            onChange={(e) => {
-              const val = e.target.value;
-              setSelectedCompany(val);
-              if (val === 'ALL') {
-                setDockedCompany(null);
-              } else {
-                const found = companies.find((c) => c.symbol === val);
-                if (found) setDockedCompany(found);
-              }
-            }}
-            className="bg-transparent focus:outline-none text-xs font-semibold text-gray-800 cursor-pointer max-w-[200px] truncate"
-          >
-            <option value="ALL">🏢 All Indian Listed Equities ({companies.length ? companies.length.toLocaleString() : '2,644'})</option>
-            {companies.map((c) => (
-              <option key={c.symbol} value={c.symbol}>
-                {c.name} ({c.symbol})
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="relative z-50 flex flex-wrap items-center justify-center gap-2 pt-3 text-xs">
+        <CompanySelectorCombobox
+          selectedCompany={selectedCompany}
+          companies={companies}
+          onSelectCompany={(val, comp) => {
+            setSelectedCompany(val);
+            if (val === 'ALL') {
+              setDockedCompany(null);
+            } else {
+              const found = comp || companies.find((c) => c.symbol === val);
+              if (found) setDockedCompany(found);
+            }
+          }}
+        />
 
         <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-black/5 shadow-2xs hover:border-emerald-300 transition-colors">
           <Calendar className="w-3.5 h-3.5 text-[#10B981]" />

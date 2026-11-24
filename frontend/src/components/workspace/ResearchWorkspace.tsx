@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
@@ -47,6 +47,7 @@ import { InstitutionalReportView, UnifiedResearchReport } from '../blueprint/Ins
 import { RunningTickerTape } from '../blueprint/RunningTickerTape';
 import { SearchTerminal3D } from '../blueprint/SearchTerminal3D';
 import { getCompanyFundamentals, fetchLiveFundamentals } from '../../services/marketApi';
+import { CompanySelectorCombobox } from '../common/CompanySelectorCombobox';
 
 export type WorkspaceTab =
   | 'market'
@@ -105,6 +106,27 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
   const [savedResearch, setSavedResearch] = useState<SavedResearchItem[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
+
+  // Real-time matching companies for top search bar / Command Palette
+  const matchingPaletteCompanies = useMemo(() => {
+    const q = paletteQuery.trim().toUpperCase();
+    if (!q) {
+      const topSymbols = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'TATAMOTORS', 'ZOMATO', 'SUZLON', 'TRENT', 'HAL', 'BEL', 'ITC'];
+      return companies.filter((c) => topSymbols.includes(c.symbol.toUpperCase())).slice(0, 8);
+    }
+    const exact: Company[] = [];
+    const prefix: Company[] = [];
+    const substring: Company[] = [];
+    for (const c of companies) {
+      const sym = c.symbol.toUpperCase();
+      const name = c.name.toUpperCase();
+      if (sym === q) exact.push(c);
+      else if (sym.startsWith(q)) prefix.push(c);
+      else if (sym.includes(q) || name.includes(q)) substring.push(c);
+      if (exact.length + prefix.length + substring.length >= 25) break;
+    }
+    return [...exact, ...prefix, ...substring].slice(0, 10);
+  }, [paletteQuery, companies]);
 
   // Sub-view tab switcher in search results
   const [searchSubView, setSearchSubView] = useState<'report' | 'dossier' | 'technicals' | 'news' | 'filings'>('report');
@@ -191,7 +213,26 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
 
   const handleRunSearch = async (queryText: string) => {
     const q = queryText.trim();
-    if (!q) return;
+    if (!q) {
+      // User searched without query: open full Company Details & Fundamentals Dossier directly
+      const targetSym = (selectedCompany !== 'ALL' ? selectedCompany : (dockedCompany?.symbol || 'TCS')).toUpperCase();
+      const comp = companies.find((c) => c.symbol.toUpperCase() === targetSym);
+      if (comp) setDockedCompany(comp);
+      setScreenerSymbol(targetSym);
+      setSelectedCompany(targetSym);
+      setHasSearched(true);
+      setSearchSubView('dossier');
+      const initialData = getCompanyFundamentals(targetSym);
+      setScreenerFundamentals(initialData);
+      setLiveCmp(initialData.metrics.currentPrice);
+      fetchLiveFundamentals(targetSym).then((live) => {
+        if (live) {
+          setScreenerFundamentals(live);
+          if (live.metrics?.currentPrice) setLiveCmp(live.metrics.currentPrice);
+        }
+      });
+      return;
+    }
 
     setIsSearching(true);
     setHasSearched(true);
@@ -638,7 +679,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                   />
 
                   {/* SENSEX & NIFTY BENCHMARK INDICES STRIP DIRECTLY BELOW SEARCH */}
-                  <div className="pt-1 w-full">
+                  <div className="pt-1 w-full relative z-10">
                     <div className="flex items-center justify-between mb-2 px-1">
                       <div className="flex items-center gap-2">
                         <Activity className="w-4 h-4 text-[#F26522]" />
@@ -698,7 +739,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                 /* Active Search Results View */
                 <div className="space-y-6 w-full">
                   {/* Active Search Bar Header */}
-                  <div className="bg-white/90 backdrop-blur-md border border-black/5 rounded-2xl p-4 shadow-2xs space-y-3">
+                  <div className="bg-white/90 backdrop-blur-md border border-black/5 rounded-2xl p-4 shadow-2xs space-y-3 relative z-30">
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
@@ -731,21 +772,21 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                         </span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <select
-                          value={selectedCompany}
-                          onChange={(e) => {
-                            setSelectedCompany(e.target.value);
+                        <CompanySelectorCombobox
+                          selectedCompany={selectedCompany}
+                          companies={companies}
+                          onSelectCompany={(val, comp) => {
+                            setSelectedCompany(val);
+                            if (val !== 'ALL') {
+                              setScreenerSymbol(val);
+                              if (comp) setDockedCompany(comp);
+                              fetchLiveFundamentals(val).then((live) => {
+                                if (live) setScreenerFundamentals(live);
+                              });
+                            }
                             handleRunSearch(searchQuery);
                           }}
-                          className="bg-white/90 border border-black/10 rounded-lg px-2.5 py-1 text-xs font-medium text-gray-800 cursor-pointer max-w-[180px] truncate"
-                        >
-                          <option value="ALL">🏢 All Indian Listed Equities ({companies.length ? companies.length.toLocaleString() : '2,644'})</option>
-                          {companies.map((c) => (
-                            <option key={c.symbol} value={c.symbol}>
-                              {c.symbol} &middot; {c.name}
-                            </option>
-                          ))}
-                        </select>
+                        />
 
                         <select
                           value={selectedPeriod}
@@ -1602,29 +1643,83 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
 
               {/* Company Filter Quick Pills */}
               <div className="px-4 py-2 bg-gray-50/70 border-b border-black/5 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
-                <span className="text-[10px] font-mono text-gray-400 uppercase font-semibold">Scope:</span>
-                {['ALL', 'TCS', 'INFY', 'RELIANCE', 'TATAMOTORS'].map((sym) => (
+                <span className="text-[10px] font-mono text-gray-400 uppercase font-semibold shrink-0">Scope:</span>
+                {['ALL', 'RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ZOMATO', 'SUZLON', 'TRENT', 'HAL', 'TATAMOTORS'].map((sym) => (
                   <button
                     key={sym}
                     onClick={() => {
                       setSelectedCompany(sym);
+                      if (sym !== 'ALL') {
+                        setScreenerSymbol(sym);
+                        fetchLiveFundamentals(sym).then((live) => {
+                          if (live) setScreenerFundamentals(live);
+                        });
+                      }
                       if (paletteQuery.trim()) {
                         handlePaletteSearch(paletteQuery);
                       }
                     }}
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                       selectedCompany === sym
                         ? 'bg-[#F26522] text-white shadow-2xs'
                         : 'bg-white text-gray-600 hover:text-gray-950 border border-black/5'
                     }`}
                   >
-                    {sym === 'ALL' ? 'All Companies' : sym}
+                    {sym === 'ALL' ? 'All Indian Equities' : sym}
                   </button>
                 ))}
               </div>
 
               {/* Suggestions / Results Stream */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-black/5">
+              <div className="flex-1 overflow-y-auto p-4 space-y-4 divide-y divide-black/5">
+                {/* MATCHING INDIAN EQUITIES (2,644 Universe) */}
+                {matchingPaletteCompanies.length > 0 && (
+                  <div className="space-y-2 pb-2">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-gray-400 uppercase tracking-wider font-semibold">
+                      <span>🏢 Matching Indian Equities ({matchingPaletteCompanies.length} of {companies.length ? companies.length.toLocaleString() : '2,644'})</span>
+                      <span>Click to View Company Details</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {matchingPaletteCompanies.map((c) => (
+                        <button
+                          key={c.symbol}
+                          type="button"
+                          onClick={() => {
+                            setCommandPaletteOpen(false);
+                            setSelectedCompany(c.symbol);
+                            setScreenerSymbol(c.symbol);
+                            setHasSearched(true);
+                            setSearchSubView('dossier');
+                            fetchLiveFundamentals(c.symbol).then((live) => {
+                              if (live) {
+                                setScreenerFundamentals(live);
+                                if (live.metrics?.currentPrice) setLiveCmp(live.metrics.currentPrice);
+                              }
+                            });
+                          }}
+                          className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 hover:bg-orange-50 border border-slate-200/60 hover:border-orange-300 text-left transition-all cursor-pointer group"
+                        >
+                          <div className="min-w-0 pr-2">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-black/5 group-hover:bg-orange-500 group-hover:text-white transition-colors text-gray-900">
+                                {c.symbol}
+                              </span>
+                              <span className="text-xs font-semibold text-gray-900 truncate">
+                                {c.name}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-gray-400 font-medium truncate mt-0.5">
+                              {c.sector} · {c.industry}
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-semibold text-[#F26522] opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                            Details &rarr;
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {isPaletteSearching ? (
                   <div className="py-8 text-center text-xs text-gray-400 flex items-center justify-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-[#F26522] animate-ping" />

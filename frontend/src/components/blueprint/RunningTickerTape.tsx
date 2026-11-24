@@ -115,19 +115,20 @@ export const RunningTickerTape: React.FC<RunningTickerTapeProps> = ({ onSelectSt
   const displayItems = [...stocks, ...stocks];
 
   return (
-    <div className="relative w-full overflow-hidden bg-white/80 backdrop-blur-md border-y border-black/5 py-2 z-20 group">
-      {/* Subtle Side Fade Gradients */}
-      <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-white via-white/80 to-transparent z-10 pointer-events-none" />
-      <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-white via-white/80 to-transparent z-10 pointer-events-none" />
-
-      {/* Live Badge */}
-      <div className="absolute left-2 top-1/2 -translate-y-1/2 z-20 hidden lg:flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-mono font-bold text-emerald-700 pointer-events-none">
+    <div className="relative w-full overflow-hidden bg-white/80 backdrop-blur-md border-y border-black/5 py-1.5 z-20 flex items-center group">
+      {/* Live Badge Fixed on Left */}
+      <div className="shrink-0 pl-3 pr-2 hidden lg:flex items-center gap-1.5 py-0.5 px-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-mono font-bold text-emerald-700 select-none">
         <Radio className="w-2.5 h-2.5 animate-pulse text-emerald-600" />
         <span>NSE/BSE LIVE</span>
       </div>
 
-      {/* Marquee Track */}
-      <div className="flex items-center gap-6 whitespace-nowrap animate-marquee group-hover:[animation-play-state:paused] pl-4">
+      {/* Ticker Track with Side Fade Gradients */}
+      <div className="relative flex-1 overflow-hidden">
+        <div className="absolute left-0 top-0 bottom-0 w-10 bg-gradient-to-r from-white via-white/80 to-transparent z-10 pointer-events-none" />
+        <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-white via-white/80 to-transparent z-10 pointer-events-none" />
+
+        {/* Marquee Track */}
+        <div className="flex items-center gap-6 whitespace-nowrap animate-marquee group-hover:[animation-play-state:paused] pl-3">
         {displayItems.map((stock, idx) => {
           const isUp = stock.change >= 0;
           return (
@@ -159,6 +160,7 @@ export const RunningTickerTape: React.FC<RunningTickerTapeProps> = ({ onSelectSt
             </button>
           );
         })}
+        </div>
       </div>
     </div>
   );
