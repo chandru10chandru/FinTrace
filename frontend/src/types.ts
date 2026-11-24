@@ -58,6 +58,7 @@ export interface UserSession {
   role: string;
   institution?: string;
   clerkUserId?: string;
+  avatar?: string;
 }
 
 export interface IndexMetric {

@@ -22,6 +22,9 @@ export * from './providers/adapters/FutureBrokerAdapters.js';
 
 export * from './providers/indian-stock-market-api/IndianStockMarketApiAdapter.js';
 export * from './providers/nse-mcp/NseMcpClient.js';
+export * from './providers/indianapi/IndianApiProvider.js';
+export * from './providers/alphavantage/AlphaVantageProvider.js';
+export * from './providers/finnhub/FinnhubProvider.js';
 
 export * from './repositories/MarketInstrumentRepository.js';
 export * from './repositories/MarketBarRepository.js';

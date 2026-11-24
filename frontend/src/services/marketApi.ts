@@ -673,3 +673,68 @@ export async function fetchNseMcpBhavcopy(date?: string): Promise<any[]> {
   }
   return [];
 }
+
+export async function fetchBalanceSheet(symbol: string): Promise<any> {
+  try {
+    const res = await fetch(`/api/market/statements/balancesheet/${encodeURIComponent(symbol)}`);
+    if (res.ok) {
+      const json = await res.json();
+      return json.data;
+    }
+  } catch (err) {
+    console.warn(`Failed to fetch balance sheet for ${symbol}:`, err);
+  }
+  return null;
+}
+
+export async function fetchQuarterResults(symbol: string): Promise<any> {
+  try {
+    const res = await fetch(`/api/market/statements/quarterly/${encodeURIComponent(symbol)}`);
+    if (res.ok) {
+      const json = await res.json();
+      return json.data;
+    }
+  } catch (err) {
+    console.warn(`Failed to fetch quarterly results for ${symbol}:`, err);
+  }
+  return null;
+}
+
+export async function fetchCorporateActions(symbol: string): Promise<any[]> {
+  try {
+    const res = await fetch(`/api/market/corporate-actions/${encodeURIComponent(symbol)}`);
+    if (res.ok) {
+      const json = await res.json();
+      return json.data || [];
+    }
+  } catch (err) {
+    console.warn(`Failed to fetch corporate actions for ${symbol}:`, err);
+  }
+  return [];
+}
+
+export async function fetchTrendingStocks(): Promise<any[]> {
+  try {
+    const res = await fetch('/api/market/trending');
+    if (res.ok) {
+      const json = await res.json();
+      return json.data || [];
+    }
+  } catch (err) {
+    console.warn('Failed to fetch trending stocks:', err);
+  }
+  return [];
+}
+
+export async function fetchMarketNews(): Promise<any[]> {
+  try {
+    const res = await fetch('/api/market/news');
+    if (res.ok) {
+      const json = await res.json();
+      return json.data || [];
+    }
+  } catch (err) {
+    console.warn('Failed to fetch market news:', err);
+  }
+  return [];
+}

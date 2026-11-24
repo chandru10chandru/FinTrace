@@ -430,3 +430,96 @@ marketRouter.post('/mcp/nse', async (req: Request, res: Response, next: NextFunc
     next(err);
   }
 });
+
+// ==============================================================================
+// Live Financial Statements & Macro Intelligence (IndianAPI.in & Finnhub)
+// ==============================================================================
+
+/**
+ * GET /api/market/statements/balancesheet/:symbol
+ * Live statutory balance sheet in Crores via IndianAPI.in
+ */
+marketRouter.get('/market/statements/balancesheet/:symbol', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const symbol = req.params.symbol;
+    const balanceSheet = await QuoteService.getBalanceSheet(symbol);
+    res.json({
+      success: true,
+      symbol,
+      data: balanceSheet,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/market/statements/quarterly/:symbol
+ * Live statutory quarterly results in Crores via IndianAPI.in
+ */
+marketRouter.get('/market/statements/quarterly/:symbol', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const symbol = req.params.symbol;
+    const results = await QuoteService.getQuarterResults(symbol);
+    res.json({
+      success: true,
+      symbol,
+      data: results,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/market/corporate-actions/:symbol
+ * Live board meetings, dividends, and corporate disclosures via IndianAPI.in
+ */
+marketRouter.get('/market/corporate-actions/:symbol', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const symbol = req.params.symbol;
+    const actions = await QuoteService.getCorporateActions(symbol);
+    res.json({
+      success: true,
+      symbol,
+      count: actions.length,
+      data: actions,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/market/trending
+ * Live top trending Indian stock gainers and volume movers via IndianAPI.in
+ */
+marketRouter.get('/market/trending', async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const trending = await QuoteService.getTrendingStocks();
+    res.json({
+      success: true,
+      count: trending.length,
+      data: trending,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/market/news
+ * Live institutional financial news and macroeconomic headlines via Finnhub
+ */
+marketRouter.get('/market/news', async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const news = await QuoteService.getMarketNews();
+    res.json({
+      success: true,
+      count: news.length,
+      data: news,
+    });
+  } catch (err) {
+    next(err);
+  }
+});

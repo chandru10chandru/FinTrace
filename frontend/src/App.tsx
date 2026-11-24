@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useUser, useClerk } from '@clerk/clerk-react';
 import { ShaderLandingPage } from './components/fintrace/ShaderLandingPage';
 import { ClerkAuthModal } from './components/auth/ClerkAuthModal';
 import { ResearchWorkspace } from './components/workspace/ResearchWorkspace';
 import { UserSession } from './types';
 
 const SESSION_STORAGE_KEY = 'fintrace_user_session_v1';
+const HAS_CLERK = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 
 export default function App() {
   const [view, setView] = useState<'landing' | 'workspace'>('landing');
@@ -12,11 +14,49 @@ export default function App() {
   const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
   const [userSession, setUserSession] = useState<UserSession | null>(null);
 
+  // Clerk hooks (active when ClerkProvider is present)
+  let clerkUser: any = null;
+  let isClerkSignedIn = false;
+  let clerkSignOut: (() => Promise<void>) | null = null;
+
+  try {
+    if (HAS_CLERK) {
+      const userHook = useUser();
+      const clerkHook = useClerk();
+      clerkUser = userHook.user;
+      isClerkSignedIn = Boolean(userHook.isSignedIn);
+      clerkSignOut = clerkHook.signOut;
+    }
+  } catch {
+    // Graceful fallback if outside Clerk context
+  }
+
+  // Synchronize Clerk user state with FinTrace session
+  useEffect(() => {
+    if (isClerkSignedIn && clerkUser) {
+      const liveSession: UserSession = {
+        name: clerkUser.fullName || clerkUser.firstName || 'Verified Analyst',
+        email: clerkUser.primaryEmailAddress?.emailAddress || 'analyst@fintrace.in',
+        role: 'Verified Institutional Analyst',
+        institution: 'Institutional Research Desk',
+        clerkUserId: clerkUser.id,
+        avatar: clerkUser.imageUrl,
+      };
+      setUserSession(liveSession);
+      try {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(liveSession));
+      } catch {}
+      setView('workspace');
+      window.location.hash = 'workspace';
+      setAuthModalOpen(false);
+    }
+  }, [isClerkSignedIn, clerkUser]);
+
   // Restore session from localStorage if present
   useEffect(() => {
     try {
       const saved = localStorage.getItem(SESSION_STORAGE_KEY);
-      if (saved) {
+      if (saved && !userSession) {
         const session: UserSession = JSON.parse(saved);
         setUserSession(session);
       }
@@ -59,11 +99,16 @@ export default function App() {
     window.location.hash = 'workspace';
   };
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     setUserSession(null);
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {}
+    if (clerkSignOut) {
+      try {
+        await clerkSignOut();
+      } catch {}
+    }
     setView('landing');
     window.location.hash = '';
   };
