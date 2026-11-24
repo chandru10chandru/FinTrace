@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>FinTrace Master System Architecture & Code Handbook</title>
+<style>
+@page {
+  size: A4;
+  margin: 14mm 12mm 14mm 12mm;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif;
+  color: #1e293b;
+  line-height: 1.55;
+  font-size: 11.5px;
+  background-color: #ffffff;
+  margin: 0;
+  padding: 0;
+}
+.header-banner {
+  border-bottom: 2px solid #F26522;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+}
+.badge-engine {
+  display: inline-block;
+  background: #F26522;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 10px;
+  font-family: monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.badge-status {
+  display: inline-block;
+  background: #10b981;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 10px;
+  font-family: monospace;
+  margin-left: 8px;
+}
+h1 {
+  font-size: 22px;
+  color: #0f172a;
+  margin: 10px 0 4px 0;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.subtitle {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0;
+}
+h2 {
+  font-size: 15px;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 5px;
+  margin-top: 22px;
+  margin-bottom: 10px;
+  font-weight: 700;
+  page-break-after: avoid;
+}
+h3 {
+  font-size: 13px;
+  color: #1e293b;
+  margin-top: 14px;
+  margin-bottom: 6px;
+  font-weight: 700;
+  page-break-after: avoid;
+}
+h4 {
+  font-size: 11.5px;
+  color: #0f172a;
+  margin: 8px 0 4px 0;
+  font-weight: 700;
+  page-break-after: avoid;
+}
+p {
+  margin: 6px 0;
+}
+ul, ol {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+li {
+  margin-bottom: 3px;
+}
+.callout {
+  padding: 10px 14px;
+  border-radius: 0 6px 6px 0;
+  margin: 12px 0;
+  page-break-inside: avoid;
+}
+.callout-why {
+  background: #fff7ed;
+  border-left: 4px solid #F26522;
+}
+.callout-why h4 {
+  margin: 0 0 4px 0;
+  color: #c2410c;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.callout-connect {
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+}
+.callout-connect h4 {
+  margin: 0 0 4px 0;
+  color: #1d4ed8;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.callout-math {
+  background: #ecfdf5;
+  border-left: 4px solid #10b981;
+}
+.callout-math h4 {
+  margin: 0 0 4px 0;
+  color: #047857;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+pre {
+  background: #0b1120;
+  color: #e2e8f0;
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  line-height: 1.45;
+  overflow-x: auto;
+  margin: 10px 0;
+  page-break-inside: avoid;
+  border: 1px solid #1e293b;
+}
+code {
+  font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  background: #f1f5f9;
+  padding: 2px 4px;
+  border-radius: 3px;
+  color: #0f172a;
+}
+pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 10.5px;
+  page-break-inside: avoid;
+}
+th, td {
+  border: 1px solid #cbd5e1;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  background-color: #1e293b;
+  color: #ffffff;
+  font-weight: 600;
+}
+tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+.footer {
+  margin-top: 30px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 9.5px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+.file-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px;
+  margin: 18px 0;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  page-break-inside: avoid;
+}
+.file-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+.file-path {
+  font-family: monospace;
+  font-weight: bold;
+  font-size: 12px;
+  color: #0f172a;
+}
+.file-meta {
+  font-family: monospace;
+  font-size: 10px;
+  color: #64748b;
+}
+.line-analysis-table th:first-child { width: 14%; }
+.line-analysis-table th:nth-child(2) { width: 43%; }
+.line-analysis-table th:nth-child(3) { width: 43%; }
+.page-break {
+  page-break-before: always;
+}
+</style>
+</head>
+<body>
+  <div class="header-banner">
+    <div>
+      <span class="badge-engine" style="background:#0f172a;">Master System Architecture</span>
+      <span class="badge-status">Monorepo Integration · API Gateway · Deployment Guide</span>
+    </div>
+    <h1>FinTrace Master Engineering Handbook — End-to-End System Architecture</h1>
+    <p class="subtitle">Complete Technical Guide for Teammates: Monorepo Workspaces, API Gateway Implementation &amp; Operational Deployment</p>
+  </div>
+
+  <h2>1. Monorepo Structural Topology</h2>
+  <p>
+    FinTrace enforces strict separation of concerns through an atomic two-folder monorepo architecture: 
+    <code>frontend/</code> and <code>backend/</code>.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Directory Path</th><th>Package Name</th><th>Core Tech Stack</th><th>Architectural Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>frontend/</code></td>
+        <td><code>@fintrace/web</code></td>
+        <td>Vite, React 18, Tailwind CSS v4, Clerk Auth, Lucide, Motion</td>
+        <td>Hosts the 3D Search Terminal, Live Equities Ticker Tape, TradingView technical charts, and Institutional Report views. Runs on port 5174.</td>
+      </tr>
+      <tr>
+        <td><code>backend/api/</code></td>
+        <td><code>@fintrace/api</code></td>
+        <td>Node.js, Express, TypeScript, WebSocket (ws)</td>
+        <td>Central gateway exposing REST endpoints (<code>/api/search/report</code>, <code>/api/filings</code>, <code>/api/companies</code>) and live WebSocket stream (<code>/api/market/stream</code>). Runs on port 3001.</td>
+      </tr>
+      <tr>
+        <td><code>backend/engines/e1-search/</code></td>
+        <td><code>@fintrace/e1-search</code></td>
+        <td>TypeScript, Okapi BM25, Inverted Index</td>
+        <td>Deterministic lexical search core. Computes smoothed RSJ-IDF, maintains postings lists, and extracts top-K evidence candidates in sub-10ms.</td>
+      </tr>
+      <tr>
+        <td><code>backend/engines/e2-data/</code></td>
+        <td><code>@fintrace/e2-data</code></td>
+        <td>PostgreSQL 16, pg pool, crypto SHA-256</td>
+        <td>Relational database layer. Stores Indian corporate entities, statutory filings, and disclosure chunks with immutable SHA-256 hashes.</td>
+      </tr>
+      <tr>
+        <td><code>backend/engines/e3-process/</code></td>
+        <td><code>@fintrace/e3-process</code></td>
+        <td>Node.js <code>child_process.fork</code>, Typed IPC</td>
+        <td>Process supervision engine. Spawns isolated OS child worker processes for CPU-heavy index generation, protecting the main event loop.</td>
+      </tr>
+      <tr>
+        <td><code>backend/engines/e4-scraper/</code></td>
+        <td><code>@fintrace/e4-scraper</code></td>
+        <td>Token Bucket, Concurrency Queue, Fetch API</td>
+        <td>High-throughput exchange scraper. Extracts real-time BSE announcements and NSE corporate actions at zero recurring API cost with 600ms rate limiting.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2>2. API Gateway Orchestration Code (backend/api)</h2>
+  <p>The backend gateway coordinates the 4 algorithmic engines into unified institutional endpoints.</p>
+
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Gateway Server: backend/api/src/server.ts</span>
+      <span class="file-meta">Server Bootstrap &amp; Engine Health Orchestration</span>
+    </div>
+    <pre><code>import dotenv from &#x27;dotenv&#x27;;
+import path from &#x27;path&#x27;;
+import { fileURLToPath } from &#x27;url&#x27;;
+import { createApp } from &#x27;./app.js&#x27;;
+import { SearchEngineService } from &#x27;./services/SearchEngineInstance.js&#x27;;
+import { ProcessManagerService } from &#x27;./services/ProcessManagerInstance.js&#x27;;
+import { checkConnection } from &#x27;@fintrace/e2-data&#x27;;
+import { LiveFeedManager, MarketWebSocketServer } from &#x27;./market-data/index.js&#x27;;
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, &#x27;../../../.env&#x27;) });
+dotenv.config();
+
+const port = process.env.PORT || 3001;
+const app = createApp();
+
+async function startServer() {
+  console.log(&#x27;[E4:Server] Checking database connection...&#x27;);
+  const isConnected = await checkConnection();
+  if (isConnected) {
+    console.log(&#x27;[E4:Server] Connected to PostgreSQL successfully.&#x27;);
+    try {
+      await SearchEngineService.hydrate();
+    } catch (err) {
+      console.warn(&#x27;[E4:Server] Could not hydrate index on boot:&#x27;, err);
+    }
+  } else {
+    console.warn(&#x27;[E4:Server] PostgreSQL is not reachable. Operating in degraded mode.&#x27;);
+  }
+
+  // Pre-spawn isolated background worker
+  const processManager = ProcessManagerService.getInstance();
+  processManager.ensureWorker();
+
+  // Initialize market data live feed
+  try {
+    await LiveFeedManager.getInstance().start();
+  } catch (err) {
+    console.warn(&#x27;[E4:Server] Market data live feed init warning:&#x27;, err);
+  }
+
+  const server = app.listen(port, () =&gt; {
+    console.log(`[E4:Server] FinTrace API server running at http://localhost:${port}`);
+    try {
+      MarketWebSocketServer.getInstance().attach(server);
+    } catch (wsErr) {
+      console.warn(&#x27;[E4:Server] Market WebSocket server attach warning:&#x27;, wsErr);
+    }
+  });
+
+  const shutdown = () =&gt; {
+    console.log(&#x27;[E4:Server] Gracefully shutting down...&#x27;);
+    LiveFeedManager.getInstance().stop();
+    MarketWebSocketServer.getInstance().close();
+    processManager.terminate();
+    server.close(() =&gt; {
+      console.log(&#x27;[E4:Server] Closed HTTP server.&#x27;);
+      process.exit(0);
+    });
+  };
+
+  process.on(&#x27;SIGINT&#x27;, shutdown);
+  process.on(&#x27;SIGTERM&#x27;, shutdown);
+}
+
+startServer().catch(err =&gt; {
+  console.error(&#x27;[E4:Server] Fatal startup error:&#x27;, err);
+  process.exit(1);
+});
+
+</code></pre>
+  </div>
+
+  <div class="page-break"></div>
+
+  <div class="file-card">
+    <div class="file-card-header">
+      <span class="file-path">Report Controller: backend/api/src/controllers/SearchController.ts</span>
+      <span class="file-meta">Orchestrating E1 Search, E2 Data &amp; E4 Scraper</span>
+    </div>
+    <pre><code>import { Request, Response, NextFunction } from &#x27;express&#x27;;
+import { SearchEngineService } from &#x27;../services/SearchEngineInstance.js&#x27;;
+import { ScrapingEngineService } from &#x27;@fintrace/e4-scraper&#x27;;
+
+export class SearchController {
+  public static async executeSearch(req: Request, res: Response, next: NextFunction): Promise&lt;void&gt; {
+    try {
+      const { query, companySymbol, fiscalYear, k } = req.body;
+
+      if (!query || typeof query !== &#x27;string&#x27; || query.trim().length === 0) {
+        res.status(400).json({
+          error: {
+            message: &#x27;Query parameter is required and must be a non-empty string.&#x27;,
+            status: 400,
+          },
+        });
+        return;
+      }
+
+      const searchEngine = SearchEngineService.getInstance();
+      const results = searchEngine.search(query, {
+        companySymbol: companySymbol || undefined,
+        fiscalYear: fiscalYear || undefined,
+        k: k ? parseInt(k, 10) : 10,
+      });
+
+      res.json({
+        success: true,
+        query,
+        filters: {
+          companySymbol: companySymbol || null,
+          fiscalYear: fiscalYear || null,
+        },
+        count: results.length,
+        data: results,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  public static async generateReport(req: Request, res: Response, next: NextFunction): Promise&lt;void&gt; {
+    try {
+      const { query, companySymbol, companyName, fiscalYear } = req.body;
+
+      if (!query || typeof query !== &#x27;string&#x27; || query.trim().length === 0) {
+        res.status(400).json({
+          error: {
+            message: &#x27;Query parameter is required to generate a research report.&#x27;,
+            status: 400,
+          },
+        });
+        return;
+      }
+
+      const sym = companySymbol || &#x27;HDFCBANK&#x27;;
+      const name = companyName || sym;
+
+      const searchEngine = SearchEngineService.getInstance();
+      const dbFindings = searchEngine.search(query, {
+        companySymbol: sym,
+        fiscalYear: fiscalYear || undefined,
+        k: 5,
+      });
+
+      const scrapingService = ScrapingEngineService.getInstance();
+      const report = await scrapingService.generateComprehensiveReport(
+        sym,
+        name,
+        query,
+        dbFindings
+      );
+
+      res.json({
+        success: true,
+        report,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+}
+</code></pre>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>3. End-to-End Query Execution Pipeline</h2>
+  <div class="callout callout-connect">
+    <h4>Tracing a Research Inquiry from Frontend to Institutional Report</h4>
+    <ol>
+      <li><strong>User Interaction (<code>frontend/</code>):</strong> User types query in 3D Search Terminal and clicks <em>"Generate Report"</em>. A <code>POST /api/search/report</code> is dispatched with <code>{ query, companySymbol, fiscalYear }</code>.</li>
+      <li><strong>Gateway Orchestration (<code>backend/api</code>):</strong> <code>SearchController.generateReport()</code> executes parallel async tasks:
+        <ul>
+          <li><strong>Engine E1 (Search):</strong> Scans in-memory posting lists for query tokens, evaluates Robertson-Sp&auml;rck Jones IDF with BM25 formula, filters for company symbol, and returns top ranked chunks via Min-Heap.</li>
+          <li><strong>Engine E4 (Scraper):</strong> Enqueues BSE/NSE announcement scrapers into <code>ConcurrencyQueue</code>, waits for token bucket interval (600ms), and retrieves real-time board meeting outcomes.</li>
+        </ul>
+      </li>
+      <li><strong>Database Verification (<code>backend/engines/e2-data</code>):</strong> Retrieved statutory chunks are validated against PostgreSQL <code>sections</code> table to extract audited SHA-256 provenance hashes.</li>
+      <li><strong>Report Fusing (<code>backend/engines/e4-scraper</code>):</strong> <code>ReportNormalizer.synthesizeReport()</code> combines text chunks with live exchange announcements, generates the 8-quarter EBITDA/Margin comparative area chart, and constructs executive bullet points.</li>
+      <li><strong>UI Presentation (<code>frontend/</code>):</strong> The frontend renders <code>InstitutionalReportView</code> with dynamic SVG graphs, verifiable statutory citations, and live exchange tags.</li>
+    </ol>
+  </div>
+
+  <h2>4. Teammate Development &amp; Setup Guide</h2>
+  <h3>Quick Start Commands</h3>
+<pre><code># 1. Clone repository and install monorepo dependencies
+git clone &lt;repo-url&gt; && cd FinTrace
+npm install
+
+# 2. Build all 4 engines, API gateway and web application
+npm run build
+
+# 3. Launch both API (port 3001) and Web (port 5174) concurrently
+npm run dev
+
+# 4. Run automated test suites across all engines
+npm run test:e1       # BM25 math and inverted index tests
+npm run test:e2       # Database schema and repository tests
+npm run test:e3       # Worker process and IPC protocol tests
+npm run test:e4       # Concurrency queue and scraper tests</code></pre>
+
+  <div class="footer">
+    <span>FinTrace Master Engineering Handbook</span>
+    <span>Monorepo Architecture &amp; System Integration · Team Confidential</span>
+  </div>
+</body>
+</html>

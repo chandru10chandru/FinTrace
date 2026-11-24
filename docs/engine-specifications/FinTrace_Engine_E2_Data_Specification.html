@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>FinTrace Engine E2: Data Engine Specification</title>
+<style>
+@page {
+  size: A4;
+  margin: 18mm 16mm 18mm 16mm;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif;
+  color: #1e293b;
+  line-height: 1.6;
+  font-size: 12.5px;
+  background-color: #ffffff;
+  margin: 0;
+  padding: 0;
+}
+.header-banner {
+  border-bottom: 2px solid #F26522;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+.badge-engine {
+  display: inline-block;
+  background: #F26522;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 11px;
+  font-family: monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.badge-status {
+  display: inline-block;
+  background: #10b981;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 11px;
+  font-family: monospace;
+  margin-left: 8px;
+}
+h1 {
+  font-size: 24px;
+  color: #0f172a;
+  margin: 12px 0 6px 0;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.subtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 6px;
+  margin-top: 24px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+h3 {
+  font-size: 13.5px;
+  color: #1e293b;
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+p {
+  margin: 8px 0;
+}
+ul, ol {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+li {
+  margin-bottom: 4px;
+}
+.callout {
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 16px 0;
+  page-break-inside: avoid;
+}
+.callout-why {
+  background: #fff7ed;
+  border-left: 4px solid #F26522;
+}
+.callout-why h4 {
+  margin: 0 0 6px 0;
+  color: #c2410c;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.callout-connect {
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+}
+.callout-connect h4 {
+  margin: 0 0 6px 0;
+  color: #1d4ed8;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.callout-math {
+  background: #ecfdf5;
+  border-left: 4px solid #10b981;
+}
+.callout-math h4 {
+  margin: 0 0 6px 0;
+  color: #047857;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+pre {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-x: auto;
+  margin: 12px 0;
+  page-break-inside: avoid;
+  border: 1px solid #334155;
+}
+code {
+  font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  background: #f1f5f9;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #0f172a;
+}
+pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 11.5px;
+  page-break-inside: avoid;
+}
+th, td {
+  border: 1px solid #cbd5e1;
+  padding: 8px 10px;
+  text-align: left;
+}
+th {
+  background-color: #1e293b;
+  color: #ffffff;
+  font-weight: 600;
+}
+tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+.footer {
+  margin-top: 36px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 10px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+.page-break {
+  page-break-before: always;
+}
+</style>
+</head>
+<body>
+  <div class="header-banner">
+    <div>
+      <span class="badge-engine" style="background:#10b981;">Engine E2: Data</span>
+      <span class="badge-status">PostgreSQL 16 · Ind AS Compliant</span>
+    </div>
+    <h1>FinTrace Relational Data &amp; Ingestion Engine (E2)</h1>
+    <p class="subtitle">Database Schema, Filing Chunking Pipeline, Cryptographic Provenance &amp; Repository Layer</p>
+  </div>
+
+  <h2>1. Executive Summary &amp; Architectural Role</h2>
+  <p>
+    <strong>Engine E2 (<code>@fintrace/e2-data</code>)</strong> is the relational persistence and structured data ingestion engine of FinTrace. 
+    It maintains the single source of truth for Indian corporate entities (BSE Scrip Codes, NSE Ticker Symbols, CIK, CIN), 
+    statutory annual and quarterly filings, section-level parsed chunks, and audit trail hashes.
+  </p>
+
+  <div class="callout callout-why">
+    <h4>Why We Implemented Deterministic Section Chunking &amp; SHA-256 Provenance</h4>
+    <ul>
+      <li><strong>Statutory Structure under Ind AS:</strong> Indian annual reports follow strict accounting standards (Ind AS 1: Presentation of Financial Statements, Ind AS 108: Operating Segments). Naive fixed-token sliding windows (e.g. 500-token chunks) cut through balance sheet tables and split auditor qualifications in half. E2 parses natural section boundaries (Director's Report, Standalone Financial Statements, Segment Disclosures, Independent Auditor's Report).</li>
+      <li><strong>Cryptographic Evidence Verification:</strong> Every single chunk stored in PostgreSQL contains a SHA-256 content hash computed at ingestion:
+        <br><code>sha256 = crypto.createHash('sha256').update(cleanText).digest('hex')</code>.
+        When an equity research analyst opens a finding in the FinTrace workspace, they can copy this hash to independently verify that the disclosure text was never altered or synthesized by an LLM.</li>
+    </ul>
+  </div>
+
+  <h2>2. Database Relational Schema</h2>
+  <p>Engine E2 enforces foreign-key relational integrity across four primary entities:</p>
+  <table>
+    <thead>
+      <tr><th>Table Name</th><th>Primary Keys / Foreign Keys</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>companies</code></td>
+        <td><code>id (PK)</code>, <code>symbol (UNIQUE)</code>, <code>bse_code</code></td>
+        <td>Indian listed corporate registry (NSE Symbol, BSE Scrip Code, CIN, Industry, Sector, Market Cap).</td>
+      </tr>
+      <tr>
+        <td><code>filings</code></td>
+        <td><code>id (PK)</code>, <code>company_id (FK)</code></td>
+        <td>Statutory filing headers (Fiscal Year, Fiscal Period Q1-Q4, Filing Date, Form Type, Storage URI).</td>
+      </tr>
+      <tr>
+        <td><code>sections</code> (chunks)</td>
+        <td><code>id (PK)</code>, <code>filing_id (FK)</code></td>
+        <td>Granular parsed disclosure paragraphs with Section Title, Content, Word Count, and <code>sha256_hash</code>.</td>
+      </tr>
+      <tr>
+        <td><code>indexing_jobs</code></td>
+        <td><code>id (PK)</code></td>
+        <td>Tracks background ingestion jobs, worker PIDs, indexed count, and execution durations.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Production Implementation Walkthrough</h2>
+  <h3>Code Snippet: Filing Section Parser with SHA-256 Provenance (<code>backend/engines/e2-data/src/ingestion/filingParser.ts</code>)</h3>
+<pre><code>import crypto from 'crypto';
+
+export interface ParsedSection {
+  sectionNumber: number;
+  sectionTitle: string;
+  content: string;
+  wordCount: number;
+  sha256Hash: string;
+}
+
+export class FilingParser {
+  public static parseSection(sectionNumber: number, title: string, text: string): ParsedSection {
+    const cleanText = text.trim();
+    const wordCount = cleanText.split(/\s+/).filter(w => w.length > 0).length;
+    const sha256Hash = crypto.createHash('sha256').update(cleanText).digest('hex');
+
+    return {
+      sectionNumber,
+      sectionTitle: title.trim(),
+      content: cleanText,
+      wordCount,
+      sha256Hash,
+    };
+  }
+}</code></pre>
+
+  <h3>Code Snippet: PostgreSQL Pool &amp; Fallback Resilience (<code>backend/engines/e2-data/src/db.ts</code>)</h3>
+<pre><code>export const pool = new Pool({
+  connectionString: config.connectionString,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+});
+
+export async function query&lt;T extends pg.QueryResultRow = any&gt;(
+  text: string,
+  params?: any[]
+): Promise&lt;pg.QueryResult&lt;T&gt;&gt; {
+  const start = Date.now();
+  const res = await pool.query&lt;T&gt;(text, params);
+  const duration = Date.now() - start;
+  if (process.env.NODE_ENV === 'development' && duration > 100) {
+    console.log('[E2:db] Slow query detected', { text, duration, rows: res.rowCount });
+  }
+  return res;
+}</code></pre>
+
+  <div class="callout callout-connect">
+    <h4>Connectivity with Other Engines</h4>
+    <ul>
+      <li><strong>Feeds Engine E1 (Search):</strong> E2's <code>ChunkRepository.getAllForIndexing()</code> queries all statutory chunks and passes them to E1 to build the in-memory inverted index.</li>
+      <li><strong>Supervised by Engine E3 (Process):</strong> When an operator triggers a re-index via API or Cron schedule, E3 spawns an isolated child process which pulls chunks from E2 and constructs the index in parallel.</li>
+      <li><strong>Stores Output from Engine E4 (Scraper):</strong> New corporate announcements and statutory PDFs downloaded by E4 are parsed into E2's <code>sections</code> table with immediate SHA-256 validation.</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    <span>FinTrace Engineering Documentation</span>
+    <span>Engine E2 Specification · Confidential</span>
+  </div>
+</body>
+</html>

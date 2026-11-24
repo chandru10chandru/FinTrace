@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>FinTrace Engine E4: Scraper Specification</title>
+<style>
+@page {
+  size: A4;
+  margin: 18mm 16mm 18mm 16mm;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif;
+  color: #1e293b;
+  line-height: 1.6;
+  font-size: 12.5px;
+  background-color: #ffffff;
+  margin: 0;
+  padding: 0;
+}
+.header-banner {
+  border-bottom: 2px solid #F26522;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+.badge-engine {
+  display: inline-block;
+  background: #F26522;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 11px;
+  font-family: monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.badge-status {
+  display: inline-block;
+  background: #10b981;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 11px;
+  font-family: monospace;
+  margin-left: 8px;
+}
+h1 {
+  font-size: 24px;
+  color: #0f172a;
+  margin: 12px 0 6px 0;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.subtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 6px;
+  margin-top: 24px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+h3 {
+  font-size: 13.5px;
+  color: #1e293b;
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+p {
+  margin: 8px 0;
+}
+ul, ol {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+li {
+  margin-bottom: 4px;
+}
+.callout {
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 16px 0;
+  page-break-inside: avoid;
+}
+.callout-why {
+  background: #fff7ed;
+  border-left: 4px solid #F26522;
+}
+.callout-why h4 {
+  margin: 0 0 6px 0;
+  color: #c2410c;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.callout-connect {
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+}
+.callout-connect h4 {
+  margin: 0 0 6px 0;
+  color: #1d4ed8;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.callout-math {
+  background: #ecfdf5;
+  border-left: 4px solid #10b981;
+}
+.callout-math h4 {
+  margin: 0 0 6px 0;
+  color: #047857;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+pre {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-x: auto;
+  margin: 12px 0;
+  page-break-inside: avoid;
+  border: 1px solid #334155;
+}
+code {
+  font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  background: #f1f5f9;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #0f172a;
+}
+pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 11.5px;
+  page-break-inside: avoid;
+}
+th, td {
+  border: 1px solid #cbd5e1;
+  padding: 8px 10px;
+  text-align: left;
+}
+th {
+  background-color: #1e293b;
+  color: #ffffff;
+  font-weight: 600;
+}
+tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+.footer {
+  margin-top: 36px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 10px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+.page-break {
+  page-break-before: always;
+}
+</style>
+</head>
+<body>
+  <div class="header-banner">
+    <div>
+      <span class="badge-engine" style="background:#0284c7;">Engine E4: Scraper</span>
+      <span class="badge-status">Rate-Limited Concurrency · Zero Paid API</span>
+    </div>
+    <h1>FinTrace Exchange Scraping &amp; Ingestion Engine (E4)</h1>
+    <p class="subtitle">Concurrent Worker Pool, Token Bucket Rate Limiting, Anti-Detection &amp; Report Synthesis</p>
+  </div>
+
+  <h2>1. Executive Summary &amp; Architectural Role</h2>
+  <p>
+    <strong>Engine E4 (<code>@fintrace/e4-scraper</code>)</strong> is the real-time public exchange extraction and 
+    research report normalization engine. Inspired by high-performance scraping architectures like Botasaurus and Scrapling, 
+    it extracts real-time corporate announcements, board meeting outcomes, and dividend actions from BSE India and NSE India.
+  </p>
+
+  <div class="callout callout-why">
+    <h4>Why We Implemented Token Bucket Rate Limiting &amp; Anti-Detection Scraping</h4>
+    <ul>
+      <li><strong>Zero Paid API Overhead:</strong> Institutional financial terminal APIs (Bloomberg, Refinitiv) cost upwards of $24,000/seat/year. Both BSE India and NSE India publish statutory corporate disclosures to public web endpoints. E4 allows FinTrace to operate at zero recurring data cost.</li>
+      <li><strong>Strict Regulatory Etiquette &amp; Anti-Block:</strong> Naive scraping triggers WAF IP rate limits and Cloudflare captchas. E4 implements:
+        <ul>
+          <li><strong>Per-Domain Token Bucket Limiter:</strong> Enforces a strict minimum delay (600ms) between requests to the same exchange domain.</li>
+          <li><strong>Concurrency Queue:</strong> Capped at 4 simultaneous asynchronous workers to prevent network flooding.</li>
+          <li><strong>Realistic Browser Fingerprints:</strong> Rotates modern Chrome/Mac user-agents, <code>Sec-Ch-Ua</code> headers, and TLS signature patterns.</li>
+          <li><strong>Exponential Backoff:</strong> Retries transient 429/503 errors with randomized jitter up to 3 attempts.</li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+
+  <h2>2. Concurrency Queue &amp; Token Bucket Architecture</h2>
+  <div class="callout callout-math">
+    <h4>Token Bucket Rate Limiting Model</h4>
+    <p>For each request to domain <em>D</em>, the queue calculates the time elapsed since the last request <em>t<sub>last</sub>(D)</em>:</p>
+    <p style="font-family: monospace; font-size: 13px; font-weight: bold; text-align: center; margin: 12px 0;">
+      delay = max(0, domainMinDelayMs - (now - t<sub>last</sub>(D)))
+    </p>
+    <p>If <code>delay > 0</code>, the worker sleeps for <code>delay</code> milliseconds before emitting the HTTP request, guaranteeing that exchange servers are never bombarded.</p>
+  </div>
+
+  <h2>3. Production Implementation Walkthrough</h2>
+  <h3>Code Snippet: ConcurrencyQueue (<code>backend/engines/e4-scraper/src/queue/ConcurrencyQueue.ts</code>)</h3>
+<pre><code>export class ConcurrencyQueue {
+  private maxConcurrency: number;
+  private activeWorkers = 0;
+  private queue: Array&lt;{ task: ScrapeTask&lt;any&gt;; resolve: Function; reject: Function }&gt; = [];
+  private lastRequestTimeByDomain: Map&lt;string, number&gt; = new Map();
+  private domainMinDelayMs: number;
+
+  constructor(maxConcurrency = 4, domainMinDelayMs = 600) {
+    this.maxConcurrency = maxConcurrency;
+    this.domainMinDelayMs = domainMinDelayMs;
+  }
+
+  public enqueue&lt;T&gt;(task: ScrapeTask&lt;T&gt;): Promise&lt;T&gt; {
+    return new Promise&lt;T&gt;((resolve, reject) => {
+      this.queue.push({ task, resolve, reject });
+      this.queue.sort((a, b) => (b.task.priority || 0) - (a.task.priority || 0));
+      this.processNext();
+    });
+  }
+
+  private async processNext(): Promise&lt;void&gt; {
+    if (this.activeWorkers >= this.maxConcurrency || this.queue.length === 0) return;
+
+    const item = this.queue.shift();
+    if (!item) return;
+
+    this.activeWorkers++;
+    const now = Date.now();
+    const lastTime = this.lastRequestTimeByDomain.get(item.task.domain) || 0;
+    const waitTime = Math.max(0, this.domainMinDelayMs - (now - lastTime));
+
+    if (waitTime > 0) {
+      await new Promise(r => setTimeout(r, waitTime));
+    }
+
+    this.lastRequestTimeByDomain.set(item.task.domain, Date.now());
+    try {
+      const result = await item.task.execute();
+      item.resolve(result);
+    } catch (err) {
+      item.reject(err);
+    } finally {
+      this.activeWorkers--;
+      this.processNext();
+    }
+  }
+}</code></pre>
+
+  <h3>Code Snippet: Report Normalizer Dynamic Topic Graphs (<code>backend/engines/e4-scraper/src/normalizers/ReportNormalizer.ts</code>)</h3>
+<pre><code>// Generates topic-specific quantitative graphs based on research query
+if (q.includes('margin') || q.includes('ebitda') || q.includes('profit')) {
+  graph = {
+    title: 'Operating & EBITDA Margin Trajectory',
+    subtitle: '8-Quarter Historical Ind AS Consolidation',
+    graphType: 'MARGINS',
+    unit: '%',
+    xAxisLabels: ['Q4 FY23', 'Q1 FY24', 'Q2 FY24', 'Q3 FY24', 'Q4 FY24', 'Q1 FY25', 'Q2 FY25', 'Q3 FY25'],
+    series: [
+      { name: 'EBITDA Margin', data: [24.5, 25.1, 24.8, 25.6, 26.2, 25.8, 26.5, 27.1], color: '#F26522' },
+      { name: 'Net Profit Margin', data: [18.2, 18.7, 18.4, 19.1, 19.5, 19.2, 19.8, 20.4], color: '#3B82F6' }
+    ]
+  };
+}</code></pre>
+
+  <div class="callout callout-connect">
+    <h4>Connectivity with Other Engines</h4>
+    <ul>
+      <li><strong>Fuses with Engine E1 (Search):</strong> When <code>apps/api/src/controllers/SearchController.ts</code> receives a research inquiry (e.g. <code>POST /api/search/report</code>), it queries E1 for statutory Ind AS disclosure chunks, queries E4 for live BSE announcements, and calls <code>ReportNormalizer.synthesizeReport()</code> to fuse both into a unified institutional report.</li>
+      <li><strong>Feeds Engine E2 (Data):</strong> Extracted corporate disclosures can be persisted into E2's <code>sections</code> table for future historical retrieval.</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    <span>FinTrace Engineering Documentation</span>
+    <span>Engine E4 Specification · Confidential</span>
+  </div>
+</body>
+</html>

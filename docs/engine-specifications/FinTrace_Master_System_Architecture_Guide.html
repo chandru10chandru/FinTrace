@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>FinTrace Master System Architecture & Teammate Guide</title>
+<style>
+@page {
+  size: A4;
+  margin: 18mm 16mm 18mm 16mm;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif;
+  color: #1e293b;
+  line-height: 1.6;
+  font-size: 12.5px;
+  background-color: #ffffff;
+  margin: 0;
+  padding: 0;
+}
+.header-banner {
+  border-bottom: 2px solid #F26522;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+.badge-engine {
+  display: inline-block;
+  background: #F26522;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 11px;
+  font-family: monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.badge-status {
+  display: inline-block;
+  background: #10b981;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 11px;
+  font-family: monospace;
+  margin-left: 8px;
+}
+h1 {
+  font-size: 24px;
+  color: #0f172a;
+  margin: 12px 0 6px 0;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.subtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 6px;
+  margin-top: 24px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+h3 {
+  font-size: 13.5px;
+  color: #1e293b;
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+p {
+  margin: 8px 0;
+}
+ul, ol {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+li {
+  margin-bottom: 4px;
+}
+.callout {
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 16px 0;
+  page-break-inside: avoid;
+}
+.callout-why {
+  background: #fff7ed;
+  border-left: 4px solid #F26522;
+}
+.callout-why h4 {
+  margin: 0 0 6px 0;
+  color: #c2410c;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.callout-connect {
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+}
+.callout-connect h4 {
+  margin: 0 0 6px 0;
+  color: #1d4ed8;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.callout-math {
+  background: #ecfdf5;
+  border-left: 4px solid #10b981;
+}
+.callout-math h4 {
+  margin: 0 0 6px 0;
+  color: #047857;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+pre {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-x: auto;
+  margin: 12px 0;
+  page-break-inside: avoid;
+  border: 1px solid #334155;
+}
+code {
+  font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  background: #f1f5f9;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #0f172a;
+}
+pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 11.5px;
+  page-break-inside: avoid;
+}
+th, td {
+  border: 1px solid #cbd5e1;
+  padding: 8px 10px;
+  text-align: left;
+}
+th {
+  background-color: #1e293b;
+  color: #ffffff;
+  font-weight: 600;
+}
+tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+.footer {
+  margin-top: 36px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 10px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+.page-break {
+  page-break-before: always;
+}
+</style>
+</head>
+<body>
+  <div class="header-banner">
+    <div>
+      <span class="badge-engine" style="background:#0f172a;">FinTrace Core Architecture</span>
+      <span class="badge-status">Teammate Onboarding &amp; Technical Master Guide</span>
+    </div>
+    <h1>FinTrace End-to-End System Architecture</h1>
+    <p class="subtitle">Complete Technical Blueprint for Engineering Teams: Monorepo Topology, Engine Synergy &amp; Deployment</p>
+  </div>
+
+  <h2>1. Monorepo Structural Topology</h2>
+  <p>
+    FinTrace enforces strict separation of concerns through an atomic monorepo structure. 
+    The root contains only <code>frontend/</code> and <code>backend/</code>:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Directory Path</th><th>Package Name</th><th>Architectural Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>frontend/</code></td>
+        <td><code>@fintrace/web</code></td>
+        <td>Vite + React 18 + Tailwind v4 + Clerk Auth frontend application. Hosts 3D Search Terminal, Live Stock Ticker Tape, TradingView widgets, and Institutional Report views.</td>
+      </tr>
+      <tr>
+        <td><code>backend/api/</code></td>
+        <td><code>@fintrace/api</code></td>
+        <td>Express REST API and WebSocket Gateway. Coordinates engines, exposes <code>/api/search/report</code>, <code>/api/market/stream</code>, and handles client traffic.</td>
+      </tr>
+      <tr>
+        <td><code>backend/engines/e1-search/</code></td>
+        <td><code>@fintrace/e1-search</code></td>
+        <td>Deterministic lexical search core: Okapi BM25, posting lists, Boolean query parser, top-k priority queue.</td>
+      </tr>
+      <tr>
+        <td><code>backend/engines/e2-data/</code></td>
+        <td><code>@fintrace/e2-data</code></td>
+        <td>Relational persistence layer: PostgreSQL schema, statutory Ind AS filing parser, cryptographic SHA-256 chunk hashing.</td>
+      </tr>
+      <tr>
+        <td><code>backend/engines/e3-process/</code></td>
+        <td><code>@fintrace/e3-process</code></td>
+        <td>Process supervision engine: OS-level child worker processes, typed IPC protocol, priority job queues, cron scheduler.</td>
+      </tr>
+      <tr>
+        <td><code>backend/engines/e4-scraper/</code></td>
+        <td><code>@fintrace/e4-scraper</code></td>
+        <td>Real-time exchange scraping engine: Token bucket rate limiter, concurrency worker pool (4 workers), BSE/NSE announcement extractors.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. Complete End-to-End Data &amp; Query Flow</h2>
+  <p>When an institutional research analyst inquiries about a company (e.g. <em>"HDFC Bank Q2 operating margins &amp; provisions"</em>), the following synchronous pipeline executes:</p>
+
+  <div class="callout callout-connect">
+    <h4>Execution Trace: From User Query to Institutional Report</h4>
+    <ol>
+      <li><strong>Client Submission (<code>frontend/</code>):</strong> User docks company <code>HDFCBANK</code> into the 3D Search Terminal and clicks <em>"Generate Report"</em>. A <code>POST /api/search/report</code> request is dispatched to <code>backend/api</code>.</li>
+      <li><strong>API Gateway Orchestration (<code>backend/api</code>):</strong> <code>SearchController.generateReport()</code> receives the request and splits execution into two concurrent asynchronous tasks:
+        <ul>
+          <li><strong>Task A (Lexical Search):</strong> Invokes <code>SearchEngineService.search()</code> in <strong>Engine E1</strong>. E1 evaluates the query against the in-memory inverted index using Okapi BM25 math, filtering specifically for <code>HDFCBANK</code> chunks.</li>
+          <li><strong>Task B (Live Exchange Feed):</strong> Invokes <code>ScrapingEngineService.scrapeExchangeFeeds('HDFCBANK')</code> in <strong>Engine E4</strong>. E4 enqueues requests into its <code>ConcurrencyQueue</code>, respects the 600ms domain delay, and pulls the latest announcements from BSE India and NSE India.</li>
+        </ul>
+      </li>
+      <li><strong>Provenance &amp; SHA-256 Verification (<code>backend/engines/e2-data</code>):</strong> The retrieved statutory chunks from E1 are mapped to their audited Ind AS database records in E2, extracting their SHA-256 cryptographic hashes and section titles.</li>
+      <li><strong>Normalization &amp; Topic Graph Generation (<code>backend/engines/e4-scraper</code>):</strong> <code>ReportNormalizer.synthesizeReport()</code> fuses the statutory chunks + live scraped announcements, dynamically detects that the inquiry pertains to <em>"margins"</em>, and generates the 8-quarter EBITDA &amp; Net Margin comparative area graph.</li>
+      <li><strong>Client Render (<code>frontend/</code>):</strong> The frontend receives the unified payload and renders the <code>InstitutionalReportView</code>, showing dynamic interactive SVG graphs, verified statutory excerpts with copyable SHA-256 hashes, and live exchange action tags.</li>
+    </ol>
+  </div>
+
+  <h2>3. Teammate Quick-Start &amp; Development Guide</h2>
+  <h3>Prerequisites</h3>
+  <ul>
+    <li>Node.js 20+ (with npm 10+)</li>
+    <li>PostgreSQL 16 (optional for local mock mode; required for full persistence: <code>docker compose up -d</code>)</li>
+  </ul>
+
+  <h3>Setup Commands</h3>
+<pre><code># 1. Clone repository and install monorepo dependencies
+git clone &lt;repo-url&gt; && cd FinTrace
+npm install
+
+# 2. Build all 4 engines and apps
+npm run build
+
+# 3. Launch both API and Web servers concurrently
+npm run dev
+
+# (Alternatively, run individual workspaces in dedicated terminals)
+npm run dev:api       # Starts Backend API Gateway on http://localhost:3001
+npm run dev:web       # Starts Vite Web Application on http://localhost:5174</code></pre>
+
+  <h3>Key Test Commands</h3>
+<pre><code>npm run test:e1       # Runs Unit Tests for BM25 math and inverted index
+npm run test:e2       # Runs Unit Tests for Database migrations and repositories
+npm run test:e3       # Runs Unit Tests for Process Manager and IPC protocol
+npm run test:e4       # Runs Unit Tests for Concurrency Queue and Scraping feeds</code></pre>
+
+  <div class="footer">
+    <span>FinTrace Engineering Documentation</span>
+    <span>Master System Architecture Guide · Team Confidential</span>
+  </div>
+</body>
+</html>
