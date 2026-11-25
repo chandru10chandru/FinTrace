@@ -1,7 +1,7 @@
 # FinTrace
 
 > **Financial Intelligence, Temporal Analysis & Evidence Graph**  
-> Multi-Process Search Engine with Persistent Index for Indian Listed Companies.
+> Multi-Process Search Engine with Persistent Index for Indian Listed Companies..
 
 ---
 
