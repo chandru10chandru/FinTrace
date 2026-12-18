@@ -74,6 +74,6 @@ describe('Gemini 2.5 Flash Financial Scripting Engine', () => {
     expect(report.investmentThesis.length).toBeGreaterThan(0);
     expect(report.keyRiskFactors.length).toBeGreaterThan(0);
     expect(report.provenanceHash).toMatch(/^[a-f0-9]{64}$/);
-    expect(report.generatedBy).toBe('Gemini-2.5-Flash (FinTrace Financial Scripting Engine)');
+    expect(report.generatedBy).toBe('FinTrace Institutional Research Engine');
   }, 25000);
 });
