@@ -1,4 +1,6 @@
 export * from './db.js';
+export * from './mongodb.js';
+export * from './seedMongo.js';
 export * from './repositories/CompanyRepository.js';
 export * from './repositories/FilingRepository.js';
 export * from './repositories/JobRepository.js';
