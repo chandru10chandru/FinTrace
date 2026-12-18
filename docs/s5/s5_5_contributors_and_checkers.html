@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S5.5: Contributors & checkers — S5 Implementation | FinTrace</title>
+<style>
+  :root {
+    --navy: #0F172A; --slate: #334155; --muted: #64748B; --bg: #F8FAFC;
+    --card: #FFFFFF; --border: #E2E8F0; --orange: #F26522; --blue: #2563EB;
+    --green: #059669; --purple: #7C3AED; --red: #DC2626; --teal: #0D9488;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--navy); line-height: 1.5; font-size: 13.5px; }
+  .topbar {
+    background: linear-gradient(90deg, #0B162C 0%, #172554 100%); color: #fff;
+    padding: 12px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 10px rgba(15,23,42,0.18);
+  }
+  .brand { font-weight: 800; font-size: 14.5px; display: flex; align-items: center; gap: 10px; }
+  .brand .pill { background: var(--orange); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+  .navlinks { display: flex; flex-wrap: wrap; gap: 5px; }
+  .navlinks a { color: #CBD5E1; text-decoration: none; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px; }
+  .navlinks a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .navlinks a.active { background: var(--orange); color: #fff; }
+  .container { max-width: 1160px; margin: 24px auto 46px auto; padding: 0 20px; }
+  .hero { background: #fff; border: 1px solid var(--border); border-radius: 13px; padding: 22px 26px; margin-bottom: 20px; border-top: 5px solid var(--accent, var(--orange)); }
+  .hero-kicker { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent, var(--orange)); margin-bottom: 5px; }
+  .hero h1 { font-size: 24px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .hero .sub { color: var(--slate); margin-top: 5px; font-size: 13.5px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .badge { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; background: #F1F5F9; color: #1E293B; padding: 4px 10px; border-radius: 6px; border: 1px solid #E2E8F0; }
+  .badge.green { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+  .badge.blue { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+  .badge.purple { background: #F5F3FF; color: #5B21B6; border-color: #DDD6FE; }
+  .badge.orange { background: #FFF7ED; color: #9A3412; border-color: #FED7AA; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
+  @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 17px 19px; margin-bottom: 18px; }
+  .card h2 { font-size: 15.5px; font-weight: 800; color: var(--navy); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #F1F5F9; padding-bottom: 7px; }
+  .kpi { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; border-left: 4px solid var(--accent, var(--blue)); }
+  .kpi .lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .kpi .val { font-size: 21px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .kpi .note { font-size: 11px; color: var(--slate); margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  th { background: #0F172A; color: #fff; text-align: left; padding: 8px 9px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+  td { padding: 7.5px 9px; border-bottom: 1px solid var(--border); vertical-align: top; color: #1E293B; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  a.commit { color: #2563EB; font-family: "SF Mono", Menlo, Consolas, monospace; font-weight: 700; text-decoration: none; font-size: 11.5px; }
+  a.commit:hover { text-decoration: underline; }
+  code, pre { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; }
+  code { background: #F1F5F9; color: #0F172A; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+  pre { background: #0F172A; color: #E2E8F0; padding: 12px 14px; border-radius: 8px; font-size: 11px; overflow-x: auto; line-height: 1.45; margin-top: 8px; white-space: pre-wrap; word-break: break-word; }
+  .fig-wrap { text-align: center; background: #F8FAFC; border: 1px solid var(--border); border-radius: 9px; padding: 12px; margin-top: 6px; }
+  .fig-wrap img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid #CBD5E1; }
+  .fig-cap { font-size: 11.5px; color: var(--muted); font-style: italic; margin-top: 6px; }
+  .svg-box { width: 100%; overflow-x: auto; padding: 4px 0; }
+  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; padding: 8px 15px; border-radius: 8px; font-weight: 700; font-size: 12.5px; background: #fff; color: var(--navy); border: 1px solid #CBD5E1; }
+  .btn:hover { border-color: var(--orange); color: var(--orange); }
+  .btn.primary { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+  .t-ok { background: #D1FAE5; color: #065F46; }
+  .t-warn { background: #FEF3C7; color: #92400E; }
+  .t-blue { background: #DBEAFE; color: #1E40AF; }
+  .t-purple { background: #EDE9FE; color: #5B21B6; }
+  .hub-card { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 14px 18px; text-decoration: none; color: inherit; margin-bottom: 10px; }
+  .hub-card:hover { border-color: var(--orange); }
+  .hub-left { display: flex; align-items: center; gap: 14px; }
+  .hub-icon { width: 42px; height: 42px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12.5px; color: #fff; flex-shrink: 0; }
+  .hub-code { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .hub-title { font-size: 15px; font-weight: 800; color: var(--navy); }
+  .hub-desc { font-size: 12px; color: var(--slate); margin-top: 2px; }
+  .hub-right { display: flex; align-items: center; gap: 10px; }
+</style></head>
+<body style="--accent:#2563EB;">
+<header class="topbar">
+  <div class="brand"><span>FinTrace · Semester V / 5D-T01</span><span class="pill">Gate 3 · S5 Implementation</span></div>
+  <nav class="navlinks"><a href="index.html" class="">Overview</a>
+<a href="s5_1_implemented_work_and_commit_links.html" class="">S5.1</a>
+<a href="s5_2_requirement_and_design_traceability.html" class="">S5.2</a>
+<a href="s5_3_design_changes_and_reasons.html" class="">S5.3</a>
+<a href="s5_4_integration_findings.html" class="">S5.4</a>
+<a href="s5_5_contributors_and_checkers.html" class="active">S5.5</a>
+<a href="s5_6_concepts_applied_and_next_action.html" class="">S5.6</a></nav>
+</header>
+<main class="container">
+  <section class="hero">
+    <div class="hero-kicker">S5 Implementation · Gate 3 — Technical Implementation and Engine Readiness · S5.5</div>
+    <h1>Contributors and checkers</h1>
+    <p class="sub">Engine-wise student ownership (Fatima E1, Sanchita E2, Chandrakanth E4, Soham E3), faculty reviewer & automated checks.</p>
+    <div class="meta-row">
+      <span class="badge blue">Repo: github.com/chandru10chandru/FinTrace (46 Commits)</span>
+      <span class="badge green">Engines E1–E4 + Express 4 + FastAPI :3001 + React 18.3</span>
+      <span class="badge orange">Live Tests: 9/9 E1 + 4/4 E3 Passing</span>
+    </div>
+  </section>
+  
+<div class="grid-4">
+  <div class="kpi" style="--accent:#2563EB;"><div class="lbl">Team Members</div><div class="val">4 Owners</div><div class="note">One dedicated engine per member</div></div>
+  <div class="kpi" style="--accent:#059669;"><div class="lbl">Faculty Checker</div><div class="val">Dr. Pattar</div><div class="note">Guide &amp; Gate Reviewer (CSE)</div></div>
+  <div class="kpi" style="--accent:#F26522;"><div class="lbl">Git Push Lead</div><div class="val">46 Commits</div><div class="note">Unified main branch history</div></div>
+  <div class="kpi" style="--accent:#7C3AED;"><div class="lbl">Auto Checkers</div><div class="val">Vitest + API</div><div class="note">Swagger + Chromium UI capture</div></div>
+</div>
+<div class="card">
+  <h2>1. Contributors, Engine Ownership &amp; Verification Checkers Matrix</h2>
+  <table>
+    <thead><tr><th>Role / USN</th><th>Name</th><th>Owned Engine &amp; Files</th><th>Peer / Automated Checker</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Student A</strong><br><code>02FE24BCI020</code></td>
+        <td>Fatima Farhat Kazi</td>
+        <td><strong>E1 — Search &amp; Retrieval (DSA)</strong>: <code>indexer.ts</code>, <code>postings.ts</code>, <code>boolean-search.ts</code>, <code>bm25.ts</code>, <code>top-k.ts</code></td>
+        <td>Verified by <code>e1-search.test.ts</code> (<strong>9/9 passing</strong>) &amp; <code>dsaTrace</code> inspection in E4 UI</td>
+      </tr>
+      <tr>
+        <td><strong>Student B</strong><br><code>02FE24BCI021</code></td>
+        <td>Sanchita Bhatakande</td>
+        <td><strong>E2 — Data Management (DBMS)</strong>: <code>001</code> &amp; <code>002</code> SQL migrations, <code>mongodb.ts</code>, <code>seedMongo.ts</code>, Repositories, <code>filingParser.ts</code></td>
+        <td>Verified by <code>GET /api/mongo/status</code> (6 live collections), SQL DDL audits &amp; SHA-256 hash checks</td>
+      </tr>
+      <tr>
+        <td><strong>Student C</strong><br><code>02FE24BCI049</code></td>
+        <td>Chandrakanth D U</td>
+        <td><strong>E4 — Scraper, Dual API &amp; React UI</strong>: <code>ConcurrencyQueue</code>, <code>ReportNormalizer</code>, Express 4 + FastAPI (<code>backend2/</code>), React workspace &amp; Git integration</td>
+        <td>Verified via <code>git log</code> (46 commits), live Swagger <code>:3001/docs</code> &amp; Chromium <code>:5174</code> captures</td>
+      </tr>
+      <tr>
+        <td><strong>Student D</strong><br><code>02FE24BCI005</code></td>
+        <td>Soham H K</td>
+        <td><strong>E3 — Process Scheduling &amp; OS</strong>: <code>process-manager.ts</code>, <code>ipc.ts</code>, <code>scheduler.ts</code>, <code>sync.ts</code>, <code>thread-sync-demo.ts</code></td>
+        <td>Verified by <code>e3-process.test.ts</code> (<strong>4/4 passing</strong>) &amp; live <code>/api/os/sync-demo</code> race proof</td>
+      </tr>
+      <tr>
+        <td><strong>Faculty Guide</strong></td>
+        <td>Dr. Santosh Pattar</td>
+        <td>Architectural review, Gate 1/2/3 rubric evaluation &amp; PI checks (<code>12.1.1, 3.2.3, 3.2.2, 5.2.1</code>)</td>
+        <td>Reviewed Sprint 1 Student Handbook, ER constraints, &amp; live system demonstrations</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<div class="card">
+  <h2>2. Quality Gate Verification Pipeline</h2>
+  <div class="svg-box">
+    <svg viewBox="0 0 1040 130" width="100%">
+      <rect x="15" y="25" width="235" height="80" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+      <text x="132" y="55" text-anchor="middle" font-size="13" font-weight="800" fill="#1E40AF">1. Author (Students A–D)</text>
+      <text x="132" y="78" text-anchor="middle" font-size="11" fill="#1E3A8A">Implement module + unit tests</text>
+      <text x="132" y="94" text-anchor="middle" font-size="10.5" fill="#475569">Commit with feat()/fix() scope</text>
+      <line x1="250" y1="65" x2="280" y2="65" stroke="#2563EB" stroke-width="2.5"/>
+      <rect x="280" y="25" width="235" height="80" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+      <text x="397" y="55" text-anchor="middle" font-size="13" font-weight="800" fill="#065F46">2. Automated Checkers</text>
+      <text x="397" y="78" text-anchor="middle" font-size="11" fill="#047857">Vitest 9/9 E1 + 4/4 E3</text>
+      <text x="397" y="94" text-anchor="middle" font-size="10.5" fill="#065F46">TypeScript tsc + FastAPI OpenAPI</text>
+      <line x1="515" y1="65" x2="545" y2="65" stroke="#059669" stroke-width="2.5"/>
+      <rect x="545" y="25" width="235" height="80" rx="10" fill="#FFF7ED" stroke="#F26522" stroke-width="1.8"/>
+      <text x="662" y="55" text-anchor="middle" font-size="13" font-weight="800" fill="#9A3412">3. Integration Checker</text>
+      <text x="662" y="78" text-anchor="middle" font-size="11" fill="#9A3412">Live UI :5174 + Swagger :3001</text>
+      <text x="662" y="94" text-anchor="middle" font-size="10.5" fill="#7C2D12">Mongo status + SHA-256 audit</text>
+      <line x1="780" y1="65" x2="810" y2="65" stroke="#F26522" stroke-width="2.5"/>
+      <rect x="810" y="25" width="215" height="80" rx="10" fill="#0F172A"/>
+      <text x="917" y="55" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">4. Faculty Gate Sign-Off</text>
+      <text x="917" y="78" text-anchor="middle" font-size="11" fill="#CBD5E1">Dr. Santosh Pattar</text>
+      <text x="917" y="94" text-anchor="middle" font-size="10.5" fill="#93C5FD">Gate 2 &amp; Gate 3 Defense</text>
+    </svg>
+  </div>
+</div>
+
+  <div class="pager"><a class="btn" href="s5_4_integration_findings.html">&larr; S5.4 Findings</a><a class="btn" href="index.html">All S5 Pages (S5.1–S5.6)</a><a class="btn primary" href="s5_6_concepts_applied_and_next_action.html">S5.6 Concepts &rarr;</a></div>
+</main></body></html>

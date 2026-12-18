@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CHAPTER 4 — SPRINT 1 STUDENT HANDBOOK (Gate 2 / Review 3)</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 14mm 14mm 14mm;
+    @bottom-right { content: counter(page); }
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color: #0f172a;
+    line-height: 1.45;
+    font-size: 10.5px;
+    margin: 0;
+    padding: 0;
+  }
+  h1 { font-size: 17px; color: #991b1b; border-bottom: 2px solid #F26522; padding-bottom: 4px; margin: 0 0 12px 0; }
+  h2 { font-size: 12.5px; color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin: 14px 0 6px 0; }
+  h3 { font-size: 11px; color: #F26522; margin: 8px 0 4px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px 0; font-size: 9px; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th { background: #f1f5f9; color: #0f172a; font-weight: 700; text-align: left; padding: 5px 6px; border: 1px solid #cbd5e1; font-size: 8.5px; text-transform: uppercase; }
+  td { padding: 4.5px 6px; border: 1px solid #e2e8f0; vertical-align: top; color: #1e293b; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  pre { background: #0f172a; color: #f8fafc; padding: 8px 10px; border-radius: 4px; font-size: 8px; font-family: monospace; overflow-x: auto; margin: 6px 0; page-break-inside: avoid; }
+  code { font-family: monospace; background: #f1f5f9; padding: 1px 3px; border-radius: 2px; font-size: 8.5px; color: #0f172a; }
+  pre code { background: transparent; color: inherit; padding: 0; }
+  .page-break { page-break-before: always; }
+  strong { color: #0f172a; }
+</style>
+</head>
+<body>
+<h1>CHAPTER 4 — SPRINT 1 STUDENT HANDBOOK</h1>
+<p style='margin: 3px 0;'><strong>Complete Solution Design & Selective Partial Implementation</strong>  </p>
+<p style='margin: 3px 0;'><em>Combined handbook and student-entry templates | Hybrid SDLC: S2–S3 | Weeks 6–9 | Gate 2 / Review 3</em></p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.1 Team and Engine Register</h2>
+<table>
+<thead><tr><th>Field</th><th>Student entry</th></tr></thead>
+<tbody>
+<tr><td>**Team number**</td><td>**Div: D &middot; TEAM: 01**</td></tr>
+<tr><td>**Theme**</td><td>**Theme 2 (Multi-process, Systems & Web Applications / Financial Technology)**</td></tr>
+<tr><td>**Artefact**</td><td>**FinTrace &mdash; Financial Intelligence, Temporal Analysis &amp; Evidence Graph**</td></tr>
+<tr><td>**Guide name**</td><td>**Dr. Santosh Pattar**</td></tr>
+<tr><td>**Department**</td><td>**Department of Computer Science and Engineering, KLE Technological University's Dr. M. S. Sheshgiri College of Engineering and Technology, Belagavi**</td></tr>
+<tr><td>**Repository link**</td><td>`https://github.com/chandru10chandru/FinTrace.git`</td></tr>
+<tr><td>**Date**</td><td>**25 November 2026**</td></tr>
+</tbody></table>
+<h3>Team members</h3>
+<table>
+<thead><tr><th>Student</th><th>SRN / USN</th><th>Student name</th><th>Engine / main responsibility</th></tr></thead>
+<tbody>
+<tr><td>**Student A**</td><td>`02FE24BCI0...`</td><td>**Fatima Farhat Kazi**</td><td>**E1 &mdash; Period-Aware Search &amp; Retrieval Engine (DSA)**</td></tr>
+<tr><td>**Student B**</td><td>`02FE24BCI0...`</td><td>**Sanchita Bhatakande**</td><td>**E2 &mdash; Financial Data Acquisition &amp; Persistence Engine (DBMS)**</td></tr>
+<tr><td>**Student C**</td><td>`02FE24BCI005`</td><td>**Chandrakanth D U**</td><td>**E4 &mdash; Financial Investigation and Web Interface Engine (Web Tech)**</td></tr>
+<tr><td>**Student D**</td><td>`02FE24BCI049`</td><td>**Soham H K**</td><td>**E3 &mdash; Process Scheduling and Resource Management Engine (OS)**</td></tr>
+</tbody></table>
+<h3>Approved engines</h3>
+<table>
+<thead><tr><th>Engine ID</th><th>Approved engine name</th><th>Owner (A–E)</th><th>Main function</th></tr></thead>
+<tbody>
+<tr><td>**E1**</td><td>**Period-Aware Search &amp; Retrieval Engine**</td><td>**Student A (Fatima)**</td><td>Builds persistent inverted index, sorted posting lists; executes Okapi BM25 scoring and Min-Heap Top-K ranking with company/fiscal period filtering.</td></tr>
+<tr><td>**E2**</td><td>**Financial Data Management &amp; Persistence Engine**</td><td>**Student B (Sanchita)**</td><td>Validates, normalizes, deduplicates, and stores corporate profiles, multi-period fundamentals, filings, sections, and market prices in PostgreSQL.</td></tr>
+<tr><td>**E3**</td><td>**Process Scheduling &amp; Resource Management Engine**</td><td>**Student D (Soham)**</td><td>Spawns isolated OS child worker processes (`child_process.fork`), coordinates tasks via typed Unix IPC, manages queues, enforces concurrency limits, and handles recovery.</td></tr>
+<tr><td>**E4**</td><td>**Financial Investigation &amp; Web Interface Engine**</td><td>**Student C (Chandrakanth)**</td><td>Unified user interface, 3D search terminal, REST APIs, multi-period P&amp;L comparison, citation evidence graph, SHA-256 verification, and Gemini 2.5 Flash financial scripting.</td></tr>
+<tr><td>**E5**</td><td>*N/A (Standard 4-Engine System)*</td><td>*N/A*</td><td>*Not Applicable (All project requirements decompose into E1&ndash;E4).*</td></tr>
+</tbody></table>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.10 Sprint Plan and Backlog</h2>
+<table>
+<thead><tr><th>Task</th><th>Engine ID / Owner</th><th>Output / Completion check</th></tr></thead>
+<tbody>
+<tr><td>**T1: Core Schema &amp; Universe Design**</td><td>**E2 (Student B)**</td><td>Relational PostgreSQL schema with constraints, migrations, and canonical universe of 2,644 Indian listed equities.</td></tr>
+<tr><td>**T2: Inverted Index &amp; BM25 Retrieval Core**</td><td>**E1 (Student A)**</td><td>Tokenization pipeline, sorted posting lists, O(M+N) Boolean intersection, and BM25 ranking algorithm verified via unit tests.</td></tr>
+<tr><td>**T3: Multi-Process Worker &amp; IPC Protocol**</td><td>**E3 (Student D)**</td><td>`ProcessManager` spawning child worker with unique PID, typed IPC channels (`ipc.ts`), FIFO scheduler, and crash recovery.</td></tr>
+<tr><td>**T4: Web Platform &amp; Investigation Workflow**</td><td>**E4 (Student C)**</td><td>React + Vite UI, 3D search terminal, Screener dossier, 8-quarter comparison matrix, SHA-256 inspector, and REST API controller.</td></tr>
+<tr><td>**T5: Live Market Ingestion &amp; Gemini Scripting**</td><td>**E2 + E4 (Students B &amp; C)**</td><td>Multi-tier adapters (IndianAPI, Alpha Vantage, Finnhub, NSE-MCP) and Gemini 2.5 Flash financial narrative synthesis.</td></tr>
+</tbody></table>
+<h3>Engine Execution Order</h3>
+<table>
+<thead><tr><th>Engine ID</th><th>Start first / parallel?</th><th>Why?</th></tr></thead>
+<tbody>
+<tr><td>**E2 (Data)**</td><td>**Start first**</td><td>Defines the foundational relational schema, canonical company identifiers, and filing data models required by E1 (for indexing) and E4 (for web display).</td></tr>
+<tr><td>**E1 (Search)**</td><td>**Parallel with E2**</td><td>Algorithms (BM25, Heap, Postings) can be designed and tested on fixture records independently, then connected to E2 corpus.</td></tr>
+<tr><td>**E3 (Process)**</td><td>**Parallel with E1**</td><td>Process supervision, IPC protocol, and task queue structures are independent OS constructs that wrap E1 workers.</td></tr>
+<tr><td>**E4 (Web)**</td><td>**Parallel with E1/E2**</td><td>UI layouts, 3D terminal, and comparison matrices can be drafted using typed interfaces and connected to live APIs once backend stubs are up.</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>https://github.com/chandru10chandru/FinTrace/tree/main/backend/engines</code> &middot; [FinTrace_Master_System_Architecture_Guide.pdf](file:///Users/chandrakanthndu/ENG/skills.../FinTrace/docs/engine-specifications/FinTrace_Master_System_Architecture_Guide.pdf)</p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.11 Overall System Architecture</h2>
+<pre><code>                  +-------------------------------------------------------------+
+                  |         USER (Financial Analyst / Researcher / Investor)     |
+                  +-------------------------------------------------------------+
+                                                 |
+                                         HTTPS / WebSocket
+                                                 v
+                  +-------------------------------------------------------------+
+                  |      ENGINE E4: WEB INTERFACE &amp; FINANCIAL INVESTIGATION     |
+                  |  - React 19 + Vite 6 Research Desk &amp; 3D Levitation Terminal |
+                  |  - Express REST API Gateway (/api/search, /api/companies)   |
+                  |  - 8-Quarter Financial P&amp;L Matrix &amp; Screener Dossier        |
+                  |  - Evidence Inspector Drawer with SHA-256 Hash Verification |
+                  |  - Google Gemini 2.5 Flash Financial Scripting Service      |
+                  +-------------------------------------------------------------+
+                            |                            |                 |
+                   Internal Function Call        IPC Message / Job    REST / SQL
+                            v                            v                 v
++-----------------------------------+  +------------------------+  +------------------------+
+|    ENGINE E1: SEARCH &amp; RETRIEVAL  |  |  ENGINE E3: OS PROCESS |  |  ENGINE E2: DATA &amp; DB  |
+|  - Tokenizer &amp; Stopword Stripping |  |  - ProcessManager      |  |  - PostgreSQL Schema   |
+|  - Inverted Index &amp; Posting Lists |  |  - child_process.fork  |  |  - 2,644 Equities Corp |
+|  - Two-Pointer Boolean AND/OR     |  |  - Typed IPC Protocol  |  |  - Filings &amp; Sections   |
+|  - Okapi BM25 Ranking Engine      |  |  - FIFO Task Scheduler |  |  - Multi-tier Adapters  |
+|  - Min-Heap Top-K Selection Heap  |  |  - Crash Recovery Loop |  |  - SHA-256 Provenance   |
++-----------------------------------+  +------------------------+  +------------------------+
+                  ^                                  |                         |
+                  |               Worker Execution   |                         |
+                  +----------------------------------+                         |
+                                                     | Reads / Writes          |
+                                                     v                         v
+                                       +-----------------------------------------------+
+                                       |          PERSISTENCE &amp; EXTERNAL STORES        |
+                                       |  - PostgreSQL Relational Database (Relational)|
+                                       |  - Inverted Index Checkpoint File (DSA Index) |
+                                       |  - External APIs: NSE, BSE, AlphaVantage, MCP |
+                                       +-----------------------------------------------+
+</pre>
+<table>
+<thead><tr><th>Main part / engine</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>**E4: Web Interface Engine**</td><td>Provides the user-facing web research portal, handles user queries, coordinates API calls, presents multi-period comparisons, and verifies evidence integrity.</td></tr>
+<tr><td>**E1: Search & Retrieval Engine**</td><td>Executes lexical search using an Inverted Index, sorted posting lists, Boolean operators, and Okapi BM25 with Top-K Heap ranking.</td></tr>
+<tr><td>**E2: Data Management Engine**</td><td>Manages the PostgreSQL database, validates incoming market and filing records, enforces integrity constraints, and provides persistent storage.</td></tr>
+<tr><td>**E3: Process Management Engine**</td><td>Supervises child worker processes, coordinates background indexing tasks via IPC, manages queues, and ensures fault-tolerant recovery.</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>docs/engine-specifications/FinTrace_Master_System_Architecture_Guide.pdf</code> &middot; [Master Guide](file:///Users/chandrakanthndu/ENG/skills.../FinTrace/docs/engine-specifications/FinTrace_Master_System_Architecture_Guide.pdf)</p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.12 Engine Interaction and Dependencies</h2>
+<pre><code>    [ External Feeds / APIs ]
+               |
+               v
+    +---------------------+    Normalized Records    +----------------------+
+    |    E2: DBMS Engine   | ----------------------&gt; | E1: DSA Search Engine|
+    | (Data Persistence)  | &lt;---------------------- | (Inverted Index/BM25)|
+    +---------------------+    Query Results by ID   +----------------------+
+               ^                                                ^
+               | Save Job / Read DB                             | Dispatch Worker
+               v                                                |
+    +---------------------+    Supervise / Fork Task +----------------------+
+    |   E3: OS Engine     | -----------------------&gt; | Background Indexer   |
+    | (Process Scheduler) | &lt;----------------------- | (Child Worker PID)   |
+    +---------------------+     IPC Status / Progress+----------------------+
+               ^
+               | Queue Indexing Job
+               |
+    +---------------------+    Client Query &amp; Dossier +---------------------+
+    |  E4: Web / API      | &lt;=======================&gt; |  End-User Browser   |
+    | (Investigation)     |                           |  (React Research)   |
+    +---------------------+                           +---------------------+
+</pre>
+<table>
+<thead><tr><th>From engine</th><th>To engine</th><th>Data / message exchanged</th></tr></thead>
+<tbody>
+<tr><td>**E4 (Web API)**</td><td>**E1 (Search)**</td><td>Sends query string, target `companySymbol`, and `fiscalYear` filter. Receives BM25-ranked Top-K result IDs, scores, and snippets.</td></tr>
+<tr><td>**E4 (Web API)**</td><td>**E2 (Data)**</td><td>Requests company profile, 8-quarter financial matrices, and filing metadata. Receives normalized financial records and SHA-256 hashes.</td></tr>
+<tr><td>**E4 (Web API)**</td><td>**E3 (Process)**</td><td>Posts background indexing job request via `/api/jobs`. Receives job ID and status (`PENDING`, `RUNNING`).</td></tr>
+<tr><td>**E3 (Process)**</td><td>**E1 (Search)**</td><td>Dispatches `START_INDEX_TASK` with document chunks over IPC to the worker process. Receives `INDEX_PROGRESS` and `INDEX_COMPLETE`.</td></tr>
+<tr><td>**E3 (Process)**</td><td>**E2 (Data)**</td><td>Updates `background_jobs` table with current status, percentage progress, worker PID, and error logs.</td></tr>
+<tr><td>**E2 (Data)**</td><td>**E1 (Search)**</td><td>Supplies raw filing section records (`filing_sections`) with publication dates and IDs for initial index construction.</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>backend/api/src/integrations/</code> (<code>E1SearchIntegration.ts</code>, <code>E2DataIntegration.ts</code>, <code>E3ProcessIntegration.ts</code>)</p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.13 Engine-wise Architecture</h2>
+<table>
+<thead><tr><th>Engine ID</th><th>Main responsibility</th><th>Inputs</th><th>Outputs</th></tr></thead>
+<tbody>
+<tr><td>**E1**</td><td>Period-Aware Search &amp; Ranking</td><td>Raw search text, boolean operators, company filter, fiscal period filter, document corpus.</td><td>Top-K ranked document excerpts with BM25 scores, section IDs, and matching term positions.</td></tr>
+<tr><td>**E2**</td><td>Financial Data Management &amp; Persistence</td><td>Raw company data, financial statements, filing PDFs/texts, market quotes, exchange feeds.</td><td>Normalized relational records, audited company metrics, deduplicated filings, and SHA-256 digests.</td></tr>
+<tr><td>**E3**</td><td>Process Scheduling &amp; Supervision</td><td>Indexing tasks, batch acquisition jobs, resource limits, worker health heartbeats.</td><td>Supervised OS child processes, queued tasks, progress updates, IPC messages, and recovery actions.</td></tr>
+<tr><td>**E4**</td><td>Web Research Platform &amp; Investigation</td><td>User search inquiries, selected company ticker, reporting period selections, peer comparison clicks.</td><td>Interactive 3D search results, Screener P&amp;L dossiers, TradingView charts, and evidence citations.</td></tr>
+</tbody></table>
+<h3>Internal Architecture Diagrams</h3>
+<p style='margin: 3px 0;'>#### E1: Period-Aware Search & Retrieval Engine (DSA)</p>
+<pre><code>[Raw Document / Query] 
+   --&gt; Tokenizer (lowercase, regex split, stopword removal)
+   --&gt; Sorted Posting Lists: Term -&gt; [{docId: 1, tf: 3, pos: [4,12,30]}, ...]
+   --&gt; Boolean Intersection Engine (Two-pointer O(M+N) algorithm for AND/OR)
+   --&gt; Okapi BM25 Scorer: RSJ Weight * ((k1 + 1)*tf) / (k1*(1 - b + b*(len/avgLen)) + tf)
+   --&gt; TopKHeap (Min-Heap invariant of size K in O(N log K))
+   --&gt; [Top-K Ranked Results]
+</pre>
+<p style='margin: 3px 0;'>#### E2: Financial Data Management & Persistence Engine (DBMS)</p>
+<pre><code>[Exchange Feeds / Filings]
+   --&gt; Validation Layer (CandleValidator, InstrumentValidator, required fields)
+   --&gt; Normalization Engine (Uniform currency Crores INR, canonical CIK/CIN/ISIN)
+   --&gt; Relational Schema with Constraints (PRIMARY KEY, UNIQUE, FOREIGN KEY, CHECK)
+   --&gt; Transaction Boundaries (BEGIN ... COMMIT / ROLLBACK on batch inserts)
+   --&gt; PostgreSQL DB (companies, filings, filing_sections, background_jobs)
+   --&gt; [Queryable Financial Corpus with Cryptographic SHA-256 Provenance]
+</pre>
+<p style='margin: 3px 0;'>#### E3: Process Scheduling & Resource Management Engine (OS)</p>
+<pre><code>[API Indexing Request]
+   --&gt; FIFO TaskQueue (Enqueue task with jobId, payload, enqueuedAt)
+   --&gt; ProcessScheduler (Dispatches next pending task if worker is idle)
+   --&gt; ProcessManager (child_process.fork('indexer-worker.ts') with isolated PID)
+   --&gt; IPC Communication Layer (Parent &lt;-&gt; Child message channel via process.send)
+   --&gt; Heartbeat &amp; Exit Handler (Detects code != 0, triggers fail() and restart)
+   --&gt; [Supervised Worker Execution &amp; Job State Persistence]
+</pre>
+<p style='margin: 3px 0;'>#### E4: Financial Investigation & Web Interface Engine (Web Tech)</p>
+<pre><code>[User Inquiry]
+   --&gt; React 19 Client (3D Search Terminal, 2,644-Company Combobox, Ticker Tape)
+   --&gt; Express API Gateway (Routes: /search, /companies, /market, /jobs)
+   --&gt; Query Understanding &amp; Intent (Gemini 2.5 Flash financial expansion)
+   --&gt; Dossier Synthesizer (8-Quarter comparative P&amp;L matrix, Screener ratios)
+   --&gt; Evidence Inspector Drawer (Displays section text, source citation, SHA-256)
+   --&gt; [Evidence-Linked Investigation Dossier]
+</pre>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>docs/engine-specifications/</code> &middot; [E1 Spec](file:///Users/chandrakanthndu/ENG/skills.../FinTrace/docs/engine-specifications/FinTrace_Engine_E1_Search_Specification.pdf) &middot; [E2 Spec](file:///Users/chandrakanthndu/ENG/skills.../FinTrace/docs/engine-specifications/FinTrace_Engine_E2_Data_Specification.pdf) &middot; [E3 Spec](file:///Users/chandrakanthndu/ENG/skills.../FinTrace/docs/engine-specifications/FinTrace_Engine_E3_Process_Specification.pdf) &middot; [E4 Spec](file:///Users/chandrakanthndu/ENG/skills.../FinTrace/docs/engine-specifications/FinTrace_Engine_E4_Scraper_Specification.pdf)</p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.14 Sequence Diagram</h2>
+<pre><code>User (Browser)          E4: Web / API Gateway        E1: Search Engine         E2: Data / DB
+      |                          |                           |                       |
+      | 1. Submit Query / Symbol |                           |                       |
+      |-------------------------&gt;|                           |                       |
+      |                          | 2. Parse &amp; Validate       |                       |
+      |                          |------------------         |                       |
+      |                          | 3. Execute Search         |                       |
+      |                          |    (query, symbol, period)|                       |
+      |                          |--------------------------&gt;|                       |
+      |                          |                           | 4. Intersect Postings |
+      |                          |                           |    &amp; Score BM25       |
+      |                          |                           |------------------     |
+      |                          | 5. Return Top-K Ranked IDs|                       |
+      |                          |&lt;--------------------------|                       |
+      |                          |                                                   |
+      |                          | 6. Fetch Full Disclosure Snippets &amp; Fundamentals  |
+      |                          |--------------------------------------------------&gt;|
+      |                          | 7. Return Records with SHA-256 Hashes             |
+      |                          |&lt;--------------------------------------------------|
+      |                          |                                                   |
+      |                          | 8. Assemble Evidence Graph &amp; Dossier              |
+      |                          |------------------                                 |
+      | 9. Render 3D Dossier,    |                                                   |
+      |    P&amp;L Matrix &amp; Evidence |                                                   |
+      |&lt;-------------------------|                                                   |
+      |                          |                                                   |
+      | 10. Click "Verify Hash"  |                                                   |
+      |-------------------------&gt;| 11. Compute &amp; Verify SHA-256 Digest               |
+      | 12. Show "VERIFIED" Pill |&lt;--------------------------------------------------|
+      |&lt;-------------------------|                                                   |
+</pre>
+<table>
+<thead><tr><th>Use case / scenario</th><th>Main interaction</th><th>If something fails</th></tr></thead>
+<tbody>
+<tr><td>**UC1 / UC4: Search Disclosures by Keyword & Period**</td><td>User submits query with filters; E4 delegates to E1 for BM25 ranking; E4 fetches text snippets from E2 and renders results with citations.</td><td>If no matches exist, E4 suggests broader search terms or returns sector peers; does not fabricate results.</td></tr>
+<tr><td>**UC6 / UC10: Period Comparison & Evidence Verification**</td><td>User requests 8-quarter comparison; E4 retrieves multi-period P&L from E2; user clicks citation hash; E4 confirms SHA-256 matches stored digest.</td><td>If a reporting period is missing, it is displayed as `-` with an explicit gap notification; invalid hashes flag an integrity warning.</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>backend/api/src/controllers/SearchController.ts</code> &middot; <code>frontend/src/components/workspace/ResearchWorkspace.tsx</code></p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.15 Database Design</h2>
+<h3>Relational Entity-Relationship (ER) Model</h3>
+<pre><code> +--------------------+       1:N        +-----------------------+
+ |     COMPANIES      | ---------------- |        FILINGS        |
+ +--------------------+                  +-----------------------+
+ | PK  id             |                  | PK  id                |
+ |     cin (UNIQUE)   |                  | FK  company_id        |
+ |     symbol (UNIQUE)|                  |     filing_type       |
+ |     name           |                  |     title             |
+ |     sector         |                  |     fiscal_year       |
+ |     industry       |                  |     quarter           |
+ |     isin           |                  |     publication_date  |
+ |     market_cap     |                  |     source_url        |
+ |     created_at     |                  |     sha256_hash       |
+ +--------------------+                  +-----------------------+
+                                                     | 1:N
+                                                     v
+ +--------------------+                  +-----------------------+
+ |  BACKGROUND_JOBS   |                  |    FILING_SECTIONS    |
+ +--------------------+                  +-----------------------+
+ | PK  id             |                  | PK  id                |
+ |     job_type       |                  | FK  filing_id         |
+ |     status (CHECK) |                  |     section_number    |
+ |     progress       |                  |     section_title     |
+ |     payload        |                  |     content (TEXT)    |
+ |     worker_pid     |                  |     word_count        |
+ |     created_at     |                  |     sha256_hash       |
+ +--------------------+                  +-----------------------+
+                                         (UNIQUE: filing_id, sec#)
+</pre>
+<table>
+<thead><tr><th>Table / entity</th><th>Key fields</th><th>Relation / purpose</th></tr></thead>
+<tbody>
+<tr><td>**`companies`**</td><td>`id` (PK), `symbol` (UNIQUE), `cin` (UNIQUE), `name`, `sector`, `industry`, `market_cap`</td><td>Stores canonical metadata for all 2,644 Indian listed equities. Parent entity for all filings.</td></tr>
+<tr><td>**`filings`**</td><td>`id` (PK), `company_id` (FK &rarr; companies), `filing_type`, `fiscal_year`, `quarter`, `publication_date`, `source_url`, `sha256_hash`</td><td>Stores corporate reports, annual filings, and SEBI disclosures with source provenance and document hash.</td></tr>
+<tr><td>**`filing_sections`**</td><td>`id` (PK), `filing_id` (FK &rarr; filings), `section_number`, `section_title`, `content`, `word_count`, `sha256_hash`</td><td>Stores individual text chunks/paragraphs for granular lexical indexing and precise evidence citation.</td></tr>
+<tr><td>**`background_jobs`**</td><td>`id` (PK), `job_type`, `status` (CHECK IN PENDING, RUNNING, COMPLETED, FAILED), `progress`, `worker_pid`, `payload`, `result`</td><td>Tracks asynchronous OS worker indexing jobs, worker process IDs, percentage progress, and failure logs.</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>backend/engines/e2-data/database/schema.sql</code> &middot; [schema.sql](file:///Users/chandrakanthndu/ENG/skills.../FinTrace/backend/engines/e2-data/database/schema.sql)</p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.16 State Diagram</h2>
+<h3>Background Indexing Job Lifecycle (E3 & E2)</h3>
+<pre><code>       +------------------+
+       |   (Initial)      |
+       +------------------+
+                 |
+                 | Task Enqueued via /api/jobs
+                 v
+       +------------------+
+       |     PENDING      | &lt;----+ (Job enqueued in FIFO TaskQueue)
+       +------------------+      |
+                 |               |
+                 | Worker Available &amp; Spawned (child_process.fork)
+                 v               |
+       +------------------+      |
+       |     RUNNING      |      | Safe Batch Retry on Crash
+       +------------------+      |
+            |          |         |
+ Task Done  |          | Worker Exit (code != 0) / Unhandled Error
+            v          v         |
+     +-----------+   +-----------+
+     | COMPLETED |   |  FAILED   | --- (Preserves error log &amp; checkpoint)
+     +-----------+   +-----------+
+</pre>
+<table>
+<thead><tr><th>State</th><th>Event / action</th><th>Next state</th></tr></thead>
+<tbody>
+<tr><td>**`INITIAL`**</td><td>User or system triggers indexing batch via API.</td><td>**`PENDING`**</td></tr>
+<tr><td>**`PENDING`**</td><td>Scheduler detects idle worker; sends `START_INDEX_TASK` via IPC.</td><td>**`RUNNING`**</td></tr>
+<tr><td>**`RUNNING`**</td><td>Worker indexes chunks; emits `INDEX_PROGRESS` heartbeats (0&ndash;100%).</td><td>**`RUNNING`**</td></tr>
+<tr><td>**`RUNNING`**</td><td>All sections indexed; worker emits `INDEX_COMPLETE`.</td><td>**`COMPLETED`**</td></tr>
+<tr><td>**`RUNNING`**</td><td>Worker crashes or exits with code &ne; 0; timeout triggers.</td><td>**`FAILED`**</td></tr>
+<tr><td>**`FAILED`**</td><td>Administrator or scheduler triggers safe retry; idempotency holds.</td><td>**`PENDING`**</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>backend/engines/e3-process/src/process-manager.ts</code> &middot; <code>backend/engines/e2-data/src/repositories/JobRepository.ts</code></p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.17 Activity / Workflow Diagram</h2>
+<h3>FinTrace End-to-End Investigation Workflow</h3>
+<pre><code>[User Input Query / Symbol]
+              |
+              v
+     &lt; Has Search Query? &gt;
+          /         \
+    (No) /           \ (Yes)
+        v             v
+[Open Screener]  [E1: Inverted Index Tokenize &amp; Intersect]
+[Dossier &amp; P&amp;L]       |
+                      v
+             [Okapi BM25 Scoring &amp; Top-K Min-Heap]
+                      |
+                      v
+             [Fetch Matching Chunks from E2 Database]
+                      |
+                      v
+             &lt; Sufficient Grounded Evidence? &gt;
+                  /             \
+            (Yes)/               \(No)
+                v                 v
+     [Generate Sourced Dossier] [Flag Investigation Limitation]
+     [Display Citations &amp; Hash] [Suggest Alternate Filter]
+                \                 /
+                 v               v
+               [Render Evidence in Web UI]
+</pre>
+<table>
+<thead><tr><th>Main step</th><th>Decision / alternate path</th></tr></thead>
+<tbody>
+<tr><td>**1. Input Submission**</td><td>If search query is empty, route directly to the company's Screener Dossier &amp; 8-Quarter P&amp;L Matrix; otherwise proceed to BM25 search.</td></tr>
+<tr><td>**2. Index Filtering**</td><td>If `fiscalYear` or `companySymbol` is specified, restrict posting list candidate set; if no candidates match, return empty state with query broadening advice.</td></tr>
+<tr><td>**3. Evidence Assembly**</td><td>If retrieved statutory excerpts directly support the financial metric inquiry, generate grounded narrative; if evidence is insufficient, state limitation explicitly.</td></tr>
+<tr><td>**4. Hash Verification**</td><td>If user clicks SHA-256 badge, recalculate cryptographic hash; if match, show green verified badge; if mismatch, flag compromised snapshot.</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>frontend/src/components/workspace/ResearchWorkspace.tsx</code> &middot; <code>backend/api/src/services/GeminiFinancialService.ts</code></p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.18 Algorithm and Data Structure</h2>
+<table>
+<thead><tr><th>Engine ID</th><th>Algorithm / data structure</th><th>Why selected</th></tr></thead>
+<tbody>
+<tr><td>**E1**</td><td>**Okapi BM25 Ranking**</td><td>Unlike vector search, BM25 provides exact regulatory term matching, Robertson-Sp&auml;rck Jones IDF weighting, and term saturation ($k_1=1.2, b=0.75$) vital for legal disclosures.</td></tr>
+<tr><td>**E1**</td><td>**Sorted Posting Lists &amp; Two-Pointer Intersection**</td><td>Maintains postings sorted by `docId`. Allows Boolean `AND` evaluation in optimal $O(M + N)$ time without full corpus scans.</td></tr>
+<tr><td>**E1**</td><td>**Min-Heap Top-K Selection (`TopKHeap`)**</td><td>Maintains the top $K$ highest-scoring document candidates in $O(N \log K)$ time, avoiding costly full-array sorts of large document sets.</td></tr>
+<tr><td>**E3**</td><td>**FIFO TaskQueue with Concurrency Limit**</td><td>Queues background ingestion/indexing requests; isolates CPU-intensive tasks to protect the Node.js event loop from starvation.</td></tr>
+<tr><td>**E4**</td><td>**Cryptographic SHA-256 Digesting**</td><td>Provides tamper-evident evidence hashing (`crypto.createHash('sha256')`), guaranteeing statutory provenance and auditability.</td></tr>
+</tbody></table>
+<h3>Algorithm Pseudocode: Okapi BM25 Scoring with Min-Heap</h3>
+<pre><code>function scoreBM25(queryTokens, docId):
+    score = 0.0
+    docLength = index.getDocumentLength(docId)
+    avgDocLength = index.getAvgDocLength()
+    
+    for each token in queryTokens:
+        tf = index.getTermFrequency(token, docId)
+        if tf == 0: continue
+        
+        idf = log(1.0 + (N - df + 0.5) / (df + 0.5))
+        numerator = tf * (k1 + 1.0)
+        denominator = tf + k1 * (1.0 - b + b * (docLength / avgDocLength))
+        score += idf * (numerator / denominator)
+        
+    return score
+
+function searchTopK(query, K):
+    candidateDocIds = intersectOrUnionPostings(query)
+    heap = new MinHeap(maxSize = K)
+    
+    for each docId in candidateDocIds:
+        score = scoreBM25(query, docId)
+        if heap.size() &lt; K:
+            heap.insert({docId, score})
+        else if score &gt; heap.peek().score:
+            heap.extractMin()
+            heap.insert({docId, score})
+            
+    return heap.getSortedDescending()
+</pre>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>backend/engines/e1-search/src/bm25.ts</code> &middot; <code>backend/engines/e1-search/src/top-k.ts</code></p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.19 API / Data Exchange</h2>
+<table>
+<thead><tr><th>From / to engine</th><th>Request / data input</th><th>Response / result</th></tr></thead>
+<tbody>
+<tr><td>**Client &rarr; E4**</td><td>`POST /api/search`<br>`{ "query": "debt deleveraging", "companySymbol": "TATAMOTORS", "k": 10 }`</td><td>`{ "success": true, "count": 2, "data": [ { "docId": 101, "score": 1.94, "snippet": "Consolidated automotive net debt reduced by ₹9,500 Cr...", "sha256Hash": "9a84f32..." } ] }`</td></tr>
+<tr><td>**Client &rarr; E4**</td><td>`GET /api/companies?search=TRENT`</td><td>`{ "success": true, "data": [ { "symbol": "TRENT", "name": "Trent Limited", "sector": "Consumer Cyclical" } ] }`</td></tr>
+<tr><td>**E4 &rarr; E1**</td><td>Internal call: `searchEngine.search(query, { companySymbol, fiscalYear, k })`</td><td>Array of `SearchResult` objects with scores, document titles, and section numbers.</td></tr>
+<tr><td>**E4 &rarr; E3**</td><td>`POST /api/jobs`<br>`{ "jobType": "INDEX_FILINGS", "companyId": 1 }`</td><td>`{ "success": true, "jobId": 14, "status": "PENDING" }`</td></tr>
+<tr><td>**E3 &rarr; Worker**</td><td>IPC Message: `{ type: "START_INDEX_TASK", jobId: 14, sections: [...] }`</td><td>IPC Message: `{ type: "INDEX_PROGRESS", jobId: 14, progress: 50 }` &rarr; `{ type: "INDEX_COMPLETE" }`</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>backend/api/src/routes/search.ts</code> &middot; <code>backend/api/src/routes/companies.ts</code> &middot; <code>backend/api/src/routes/jobs.ts</code></p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.20 Security, Errors and Testing</h2>
+<table>
+<thead><tr><th>Area</th><th>Simple student explanation</th></tr></thead>
+<tbody>
+<tr><td>**Who can access or change important data?**</td><td>Read-only disclosure queries are public to financial analysts. Filing ingestion and index rebuilding (`/api/jobs`) are restricted to maintenance processes. Database writes require application credentials; Clerk authentication verifies user identity.</td></tr>
+<tr><td>**What happens for invalid input or a failed request?**</td><td>Empty or malformed queries return HTTP 400 with a descriptive error schema (`{ error: { message, status } }`). Database connection failures fall back seamlessly to an in-memory canonical dataset, ensuring uninterrupted research availability.</td></tr>
+<tr><td>**Is copying of large data necessary, and who owns it?**</td><td>No copying of large PDF files occurs. Documents are tokenized into lightweight inverted index postings owned by E1. Database text chunks are referenced by immutable ID and SHA-256 hash in E2, minimizing memory overhead.</td></tr>
+<tr><td>**How will you test the main functions?**</td><td>Automated unit test suites powered by **Vitest**: `e1-search.test.ts` tests BM25 formulas, postings, and heap invariants; `api.test.ts` tests REST endpoints; Playwright verifies browser end-to-end interactions and visual rendering.</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>backend/api/src/middleware/errorHandler.ts</code> &middot; <code>backend/engines/e1-search/tests/e1-search.test.ts</code></p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.21 Selected Partial Implementation</h2>
+<table>
+<thead><tr><th>Engine ID</th><th>Part started</th><th>What works / what is pending</th><th>Test / Git reference</th></tr></thead>
+<tbody>
+<tr><td>**E1**</td><td>Inverted Index &amp; BM25 Retrieval</td><td>**Working:** Tokenization, stopword stripping, sorted postings, Boolean intersection, BM25 ranking, and Top-K heap.<br>**Pending:** Incremental delta-index merges on live disk.</td><td>`backend/engines/e1-search/tests/e1-search.test.ts` &middot; 6 unit tests passing.</td></tr>
+<tr><td>**E2**</td><td>Schema &amp; Universe Ingestion</td><td>**Working:** PostgreSQL DDL schema, migrations, and complete 2,644 Indian listed equities database with dual-mode fallback.<br>**Pending:** Live PostgreSQL daemon automated CI hook.</td><td>`backend/engines/e2-data/database/schema.sql` &middot; Commit `22f4375`.</td></tr>
+<tr><td>**E3**</td><td>Process Manager &amp; IPC</td><td>**Working:** Child worker process spawning (`fork`), typed IPC protocol, FIFO queue, and crash exit listeners.<br>**Pending:** Dynamic process pool scaling beyond 1 child.</td><td>`backend/engines/e3-process/src/process-manager.ts` &middot; `ipc.ts`.</td></tr>
+<tr><td>**E4**</td><td>Web Research Desk &amp; APIs</td><td>**Working:** 3D search terminal, Screener 8-quarter P&amp;L matrix, TradingView technicals, Evidence Inspector drawer, and SHA-256 verifier.<br>**Pending:** Exporting dossiers as formatted PDF downloads.</td><td>`frontend/src/components/workspace/ResearchWorkspace.tsx` &middot; Commit `4c1ce10`.</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>https://github.com/chandru10chandru/FinTrace/commits/main</code> &middot; [GitHub Commit 4c1ce10](https://github.com/chandru10chandru/FinTrace/commit/4c1ce10)</p>
+<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;'>
+<h2>4.22 Requirements Mapping and Gate 2 Checklist</h2>
+<h3>Requirements Traceability Mapping</h3>
+<table>
+<thead><tr><th>Requirement ID</th><th>Related engine / design diagram</th></tr></thead>
+<tbody>
+<tr><td>**FR1 (Market Data Acquisition)**</td><td>**E2 / E4** &middot; Multi-tier provider adapters (`market-data/providers/`), Section 4.11</td></tr>
+<tr><td>**FR2 (Company Profile & Fundamentals)**</td><td>**E2** &middot; Canonical 2,644 equities universe (`IndianCompaniesUniverse.ts`), Section 4.15</td></tr>
+<tr><td>**FR3 (Permitted Corporate Filings)**</td><td>**E2** &middot; `filings` schema and `FilingRepository.ts`, Section 4.15</td></tr>
+<tr><td>**FR4 (Validation & Deduplication)**</td><td>**E2 / E3** &middot; `schema.sql` unique constraints (`cin`, `uq_filing_section`), Section 4.15</td></tr>
+<tr><td>**FR5 (Inverted Index & Postings)**</td><td>**E1** &middot; `indexer.ts` and `postings.ts`, Section 4.13, 4.18</td></tr>
+<tr><td>**FR6 (Boolean & Period Search)**</td><td>**E1** &middot; `boolean-search.ts` two-pointer intersection, Section 4.18</td></tr>
+<tr><td>**FR7 (BM25 & Top-K Ranking)**</td><td>**E1** &middot; `bm25.ts` and `top-k.ts` Min-Heap, Section 4.18</td></tr>
+<tr><td>**FR8 (Financial Screening)**</td><td>**E1 / E4** &middot; `CompanyFundamentals.tsx` and `CompanyController.ts`, Section 4.13</td></tr>
+<tr><td>**FR9 (Financial NLP / Intent Extraction)**</td><td>**E4** &middot; `GeminiFinancialService.ts:expandFinancialQuery`, Section 4.13</td></tr>
+<tr><td>**FR10 (Multi-Period Comparison)**</td><td>**E4** &middot; `QuarterlyFinancialResultsMatrix` (8 Quarters), Section 4.14</td></tr>
+<tr><td>**FR11 (Change Detection & Summarization)**</td><td>**E4** &middot; `InstitutionalReportView.tsx` and Gemini report synthesis, Section 4.14</td></tr>
+<tr><td>**FR12 (Evidence Graph Linking)**</td><td>**E4** &middot; Sourced citations linking Company &rarr; Period &rarr; Section &rarr; Hash, Section 4.11</td></tr>
+<tr><td>**FR13 (Source Provenance & Citations)**</td><td>**E4** &middot; Interactive Evidence Inspector drawer (`ResearchWorkspace.tsx`), Section 4.14</td></tr>
+<tr><td>**FR14 (SHA-256 Digest Verification)**</td><td>**E4** &middot; SHA-256 evidence snapshot hashing and 1-click verifier, Section 4.14</td></tr>
+<tr><td>**FR15 (Multi-Process & IPC Recovery)**</td><td>**E3** &middot; `process-manager.ts` and `ipc.ts` child process supervisor, Section 4.16</td></tr>
+</tbody></table>
+<h3>Gate 2 Review Checklist</h3>
+<table>
+<thead><tr><th>Gate 2 check</th><th>Yes / No / N/A</th><th>Notes & Student Evidence</th></tr></thead>
+<tbody>
+<tr><td>**Overall architecture and engine-wise architecture included**</td><td>**Yes**</td><td>Detailed in Section 4.11 and Section 4.13 with clear boundaries for all 4 engines.</td></tr>
+<tr><td>**End-to-end sequence diagram included**</td><td>**Yes**</td><td>Provided in Section 4.14 tracing query submission, BM25 scoring, and evidence verification.</td></tr>
+<tr><td>**Database / state / activity diagrams added wherever needed**</td><td>**Yes**</td><td>Relational ER diagram (Section 4.15), Job State diagram (Section 4.16), and Workflow diagram (Section 4.17).</td></tr>
+<tr><td>**Algorithms, interfaces and security explained where relevant**</td><td>**Yes**</td><td>Okapi BM25, Min-Heap Top-K, sorted posting intersection, REST APIs, and SHA-256 detailed.</td></tr>
+<tr><td>**Any early implementation matches design**</td><td>**Yes**</td><td>Working TypeScript packages in monorepo matching E1&ndash;E4 designs with automated tests passing.</td></tr>
+<tr><td>**Every student can explain assigned engine**</td><td>**Yes**</td><td>Fatima (E1 &middot; DSA), Sanchita (E2 &middot; DBMS), Soham (E3 &middot; OS), and Chandrakanth (E4 &middot; Web Tech).</td></tr>
+</tbody></table>
+<p style='margin: 3px 0;'><strong>Diagram / evidence filename or repository link:</strong>  </p>
+<p style='margin: 3px 0;'><code>https://github.com/chandru10chandru/FinTrace</code> &middot; [FinTrace_Requirements_And_Roles_Audit_Gate1.pdf](file:///Users/chandrakanthndu/ENG/skills.../FinTrace/docs/FinTrace_Requirements_And_Roles_Audit_Gate1.pdf)</p>
+</body></html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4.5: Alternatives & complexity — S4 Algorithm and Business Logic Design | FinTrace</title>
+<style>
+  :root {
+    --navy: #0F172A;
+    --slate: #334155;
+    --muted: #64748B;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --orange: #F26522;
+    --blue: #2563EB;
+    --green: #059669;
+    --purple: #7C3AED;
+    --red: #DC2626;
+    --teal: #0D9488;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .topbar {
+    background: linear-gradient(90deg, #0B162C 0%, #172554 100%);
+    color: #fff;
+    padding: 12px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+  .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+  .brand .pill { background: var(--orange); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+  .navlinks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .navlinks a {
+    color: #CBD5E1; text-decoration: none; font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border-radius: 6px; transition: all 0.15s;
+  }
+  .navlinks a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .navlinks a.active { background: var(--orange); color: #fff; }
+  .container { max-width: 1160px; margin: 26px auto 50px auto; padding: 0 22px; }
+  .hero {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px 28px; margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    border-top: 5px solid var(--accent, var(--orange));
+  }
+  .hero-kicker {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px;
+    color: var(--accent, var(--orange)); margin-bottom: 6px;
+  }
+  .hero h1 { font-size: 25px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .hero .sub { color: var(--slate); margin-top: 6px; font-size: 14px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+    background: #F1F5F9; color: #1E293B; padding: 4px 10px; border-radius: 6px; border: 1px solid #E2E8F0;
+  }
+  .badge.green { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+  .badge.blue { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+  .badge.purple { background: #F5F3FF; color: #5B21B6; border-color: #DDD6FE; }
+  .badge.orange { background: #FFF7ED; color: #9A3412; border-color: #FED7AA; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.03);
+  }
+  .card h2 {
+    font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1.5px solid #F1F5F9; padding-bottom: 8px;
+  }
+  .kpi {
+    background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 14px 16px;
+    border-left: 4px solid var(--accent, var(--blue));
+  }
+  .kpi .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .kpi .note { font-size: 11.5px; color: var(--slate); margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  th {
+    background: #0F172A; color: #fff; text-align: left; padding: 9px 10px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; color: #1E293B; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  code, pre { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; }
+  code { background: #F1F5F9; color: #0F172A; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+  pre {
+    background: #0F172A; color: #E2E8F0; padding: 14px 16px; border-radius: 9px;
+    font-size: 12px; overflow-x: auto; line-height: 1.5; margin-top: 8px;
+  }
+  .fig-wrap {
+    text-align: center; background: #F8FAFC; border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-top: 8px;
+  }
+  .fig-wrap img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid #CBD5E1; }
+  .fig-cap { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 8px; }
+  .svg-box { width: 100%; overflow-x: auto; padding: 6px 0; }
+  .pager {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+    gap: 12px; flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 13px;
+    background: #fff; color: var(--navy); border: 1px solid #CBD5E1; transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--orange); color: var(--orange); }
+  .btn.primary { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .btn.primary:hover { background: #D95318; color: #fff; }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+  .t-ok { background: #D1FAE5; color: #065F46; }
+  .t-warn { background: #FEF3C7; color: #92400E; }
+  .t-err { background: #FEE2E2; color: #991B1B; }
+  .t-blue { background: #DBEAFE; color: #1E40AF; }
+  .t-purple { background: #EDE9FE; color: #5B21B6; }
+  .hub-card {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 20px; text-decoration: none; color: inherit;
+    margin-bottom: 12px; transition: all 0.16s;
+  }
+  .hub-card:hover { border-color: var(--orange); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.06); }
+  .hub-left { display: flex; align-items: center; gap: 16px; }
+  .hub-icon {
+    width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0;
+  }
+  .hub-code { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .hub-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+  .hub-desc { font-size: 12.5px; color: var(--slate); margin-top: 2px; }
+  .hub-right { display: flex; align-items: center; gap: 12px; }
+</style>
+</head>
+<body style="--accent:#2563EB;">
+<header class="topbar">
+  <div class="brand">
+    <span>FinTrace · Semester V / 5D-T01 Portfolio</span>
+    <span class="pill">Gate 2 · S4 Design</span>
+  </div>
+  <nav class="navlinks"><a href="index.html" class="">Overview</a>
+<a href="s4_1_algorithm_and_state_model.html" class="">S4.1</a>
+<a href="s4_2_core_algorithm_ds_boundary_cases.html" class="">S4.2</a>
+<a href="s4_3_concurrency_shared_state_strategy.html" class="">S4.3</a>
+<a href="s4_4_business_rules_permissions_state_transitions.html" class="">S4.4</a>
+<a href="s4_5_alternatives_complexity_governing_concepts.html" class="active">S4.5</a>
+<a href="s4_6_open_questions_next_action.html" class="">S4.6</a></nav>
+</header>
+<main class="container">
+  <section class="hero">
+    <div class="hero-kicker">S4 Algorithm and Business Logic Design · Gate 2 — Architecture and Interface Design · S4.5</div>
+    <h1>Alternatives, complexity and governing concepts</h1>
+    <p class="sub">Asymptotic complexity tradeoffs, rejected naive approaches, and governing IR / OS / DBMS laws.</p>
+    <div class="meta-row">
+      <span class="badge blue">5D-T01 · Div D · Team 01 · Guide: Dr. Santosh Pattar</span>
+      <span class="badge green">E1 Search (DSA) · E2 Data · E3 Sync/IPC (OS) · E4 Synthesis</span>
+      <span class="badge orange">Vitest Verified: 9/9 E1 + 4/4 E3</span>
+    </div>
+  </section>
+  
+<div class="grid-3">
+  <div class="kpi" style="--accent:#2563EB;"><div class="lbl">IR Ranking Model</div><div class="val">Okapi BM25</div><div class="note">Sublinear TF saturation vs TF-IDF</div></div>
+  <div class="kpi" style="--accent:#059669;"><div class="lbl">Edit Distance</div><div class="val">O(m·n) / O(n)</div><div class="note">Rolling 1D DP array saves RAM</div></div>
+  <div class="kpi" style="--accent:#7C3AED;"><div class="lbl">Governing Laws</div><div class="val">5 Core Laws</div><div class="note">RSJ-IDF · Heap · Amdahl · IPC · 3NF</div></div>
+</div>
+
+<div class="card">
+  <h2>1. Comparative Algorithmic Complexity Graph</h2>
+  <div class="svg-box">
+    <svg viewBox="0 0 1040 240" width="100%">
+      <text x="520" y="24" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">Design Choices vs Rejected Naive Alternatives (Latency &amp; Memory Impact)</text>
+      <g transform="translate(20,45)">
+        <text x="230" y="24" text-anchor="end" font-size="12" font-weight="700" fill="#334155">Inverted Index + BM25 (Chosen)</text>
+        <rect x="245" y="10" width="90" height="20" rx="4" fill="#059669"/><text x="343" y="24" font-size="11.5" font-weight="800" fill="#065F46">O(1) + 15 ms</text>
+        <text x="230" y="54" text-anchor="end" font-size="12" font-weight="700" fill="#64748B">SQL LIKE '%term%' Full Scan</text>
+        <rect x="245" y="40" width="660" height="20" rx="4" fill="#FCA5A5"/><text x="915" y="54" font-size="11.5" font-weight="700" fill="#991B1B">O(N · docLen)</text>
+
+        <text x="230" y="98" text-anchor="end" font-size="12" font-weight="700" fill="#334155">Two-Pointer Intersection (Chosen)</text>
+        <rect x="245" y="84" width="130" height="20" rx="4" fill="#2563EB"/><text x="383" y="98" font-size="11.5" font-weight="800" fill="#1E40AF">O(M + N) Linear</text>
+        <text x="230" y="128" text-anchor="end" font-size="12" font-weight="700" fill="#64748B">Nested Loop Unsorted Scan</text>
+        <rect x="245" y="114" width="700" height="20" rx="4" fill="#FCA5A5"/><text x="952" y="128" font-size="11.5" font-weight="700" fill="#991B1B">O(M · N)</text>
+
+        <text x="230" y="172" text-anchor="end" font-size="12" font-weight="700" fill="#334155">Min-Heap Top-K (Chosen)</text>
+        <rect x="245" y="158" width="160" height="20" rx="4" fill="#7C3AED"/><text x="413" y="172" font-size="11.5" font-weight="800" fill="#5B21B6">O(N log K), O(K) RAM</text>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<div class="card">
+  <h2>2. Alternatives Evaluated &amp; Governing Concepts Table</h2>
+  <table>
+    <thead><tr><th>Problem Domain</th><th>Chosen Approach (Complexity)</th><th>Rejected Alternative &amp; Why Rejected</th><th>Governing Computer Science Concept</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Lexical Scoring</strong></td>
+        <td>Okapi BM25 (<code>k1=1.2, b=0.75</code>) + RSJ-IDF</td>
+        <td>Raw TF-IDF — unfairly rewards verbose 200-page Annual Reports over concise Q3 Reg 33 tables</td>
+        <td>Robertson–Sparck Jones Probabilistic Relevance &amp; Term Saturation</td>
+      </tr>
+      <tr>
+        <td><strong>Boolean Filtering</strong></td>
+        <td>Sorted <code>PostingList</code> + Two-Pointer AND/OR (<code>O(M+N)</code>)</td>
+        <td>Nested loops (<code>O(M·N)</code>) or hash-set rebuild per query (extra GC allocation churn)</td>
+        <td>Sorted Merge Join / Ordered Set Intersection</td>
+      </tr>
+      <tr>
+        <td><strong>Top-K Selection</strong></td>
+        <td>Fixed Min-Heap <code>TopKHeap(K)</code> (<code>O(N log K)</code>, <code>O(K)</code> space)</td>
+        <td>Full <code>Array.sort()</code> over all candidates (<code>O(N log N)</code> time + space)</td>
+        <td>Order Statistics via Binary Heap Priority Queue</td>
+      </tr>
+      <tr>
+        <td><strong>Typo Recovery</strong></td>
+        <td>Rolling 1D DP Levenshtein (<code>O(n)</code> space, <code>df==0</code> gate)</td>
+        <td>Full <code>O(m·n)</code> 2D matrix or unconditional fuzzy scan on every query (high latency &amp; noise)</td>
+        <td>Dynamic Programming Optimal Substructure</td>
+      </tr>
+      <tr>
+        <td><strong>Heavy Indexing</strong></td>
+        <td>OS Child Process (<code>fork</code>) + Duplex Pipe IPC</td>
+        <td>In-process async Promises — single JS/Python thread still freezes HTTP responses under CPU loops</td>
+        <td>OS Process Address-Space Isolation &amp; Producer-Consumer IPC</td>
+      </tr>
+      <tr>
+        <td><strong>Thread Safety</strong></td>
+        <td><code>Atomics</code> Futex Mutex + <code>CountingSemaphore(4)</code></td>
+        <td>Unprotected counters or global coarse locks starving readers</td>
+        <td>Bernstein's Conditions, Critical Section Mutual Exclusion &amp; Amdahl's Law</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  <div class="pager">
+    <a class="btn" href="s4_4_business_rules_permissions_state_transitions.html">&larr; S4.4 Business Rules</a>
+    <a class="btn" href="index.html">All S4 Pages (S4.1–S4.6)</a>
+    <a class="btn primary" href="s4_6_open_questions_next_action.html">S4.6 Next Action &rarr;</a>
+  </div>
+</main>
+</body>
+</html>

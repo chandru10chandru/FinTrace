@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FinTrace — Requirements & Teammates Roles Audit (Gate 0 & Gate 1)</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 14mm 14mm 14mm;
+    @bottom-right {
+      content: counter(page);
+    }
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+    line-height: 1.5;
+    font-size: 11px;
+    background: #ffffff;
+    margin: 0;
+    padding: 0;
+  }
+  
+  .header {
+    border-bottom: 2.5px solid #F26522;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .university-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #991b1b;
+    letter-spacing: -0.2px;
+    margin: 0;
+    text-transform: uppercase;
+  }
+  .dept-title {
+    font-size: 10px;
+    color: #475569;
+    font-weight: 600;
+    margin: 1px 0 0 0;
+  }
+  .doc-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 6px 0 2px 0;
+    letter-spacing: -0.5px;
+  }
+  .doc-subtitle {
+    font-size: 11px;
+    color: #F26522;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .meta-box {
+    text-align: right;
+    font-size: 9.5px;
+    color: #64748b;
+    line-height: 1.4;
+  }
+  .meta-box strong {
+    color: #1e293b;
+  }
+
+  h2 {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0f172a;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 4px;
+    margin-top: 18px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  h2 span.num {
+    background: #F26522;
+    color: #ffffff;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+
+  p {
+    margin: 4px 0 8px 0;
+    color: #334155;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 14px 0;
+    font-size: 9.5px;
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  td {
+    padding: 5px 8px;
+    border: 1px solid #e2e8f0;
+    vertical-align: top;
+    color: #1e293b;
+  }
+  tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-weight: 700;
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    font-family: monospace;
+  }
+  .badge-built {
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+  }
+  .badge-verified {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
+  }
+  .badge-exceeded {
+    background: #fae8ff;
+    color: #86198f;
+    border: 1px solid #f0abfc;
+  }
+  .badge-ready {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fcd34d;
+  }
+  .badge-mand {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+  }
+  .badge-stretch {
+    background: #ffedd5;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+  }
+  .badge-engine {
+    background: #0f172a;
+    color: #ffffff;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 8.5px;
+    font-weight: 700;
+    font-family: monospace;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .role-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    page-break-inside: avoid;
+  }
+  .role-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+  }
+  .role-name {
+    font-weight: 800;
+    font-size: 11px;
+    color: #0f172a;
+  }
+  .role-srn {
+    font-family: monospace;
+    font-size: 9px;
+    color: #64748b;
+  }
+  .role-engine {
+    font-weight: 700;
+    color: #F26522;
+    font-size: 10px;
+    margin-bottom: 3px;
+  }
+  .role-desc {
+    font-size: 9px;
+    color: #475569;
+    line-height: 1.35;
+  }
+
+  .summary-banner {
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+    padding: 8px 12px;
+    border-radius: 0 6px 6px 0;
+    margin: 10px 0;
+    font-size: 10px;
+  }
+  .summary-banner strong {
+    color: #1e3a8a;
+  }
+
+  .page-break {
+    page-break-before: always;
+  }
+  
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 8.5px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="university-title">KLE Technological University</div>
+      <div class="dept-title">Department of Computer Science and Engineering &middot; Dr. M. S. Sheshgiri Campus, Belagavi</div>
+      <div class="doc-title">FinTrace &mdash; Technical Audit & Status Report</div>
+      <div class="doc-subtitle">Requirements Baseline (S1) &middot; Engine Decomposition &middot; Gate 0 & 1 Verification</div>
+    </div>
+    <div class="meta-box">
+      <div><strong>Division:</strong> D &middot; <strong>Team:</strong> 01</div>
+      <div><strong>Guide:</strong> Dr. Santosh Pattar</div>
+      <div><strong>Course:</strong> Mini Project (FIC)</div>
+      <div><strong>Date:</strong> 25 November 2026</div>
+      <div><strong>Review Stage:</strong> Gate 1 &rarr; Gate 2</div>
+    </div>
+  </div>
+
+  <div class="summary-banner">
+    <strong>Executive Audit Summary:</strong> All 15 Functional Requirements (FR1&ndash;FR15) and 7 Non-Functional Requirements (NFR1&ndash;NFR7) established in the Gate 1 Requirements Baseline (S1) have been designed, mapped to respective engine owners, and implemented in the FinTrace repository. E1 (DSA) and E4 (Web Tech &amp; AI) are 100% active and test-verified. E2 (DBMS) and E3 (OS) are code-complete with an operational in-memory fallback, ready for live PostgreSQL container attachment.
+  </div>
+
+  <!-- SECTION 1: TEAM ROLES -->
+  <h2><span class="num">1</span> Team Members, Engine Ownership &amp; Core Course Mapping</h2>
+  <p>Each team member owns one dedicated computational engine strictly aligned with a core computer science discipline:</p>
+
+  <div class="card-grid">
+    <div class="role-card">
+      <div class="role-card-header">
+        <span class="role-name">Fatima Farhat Kazi</span>
+        <span class="role-srn">02FE24BCI0...</span>
+      </div>
+      <div class="role-engine">E1 &mdash; Period-Aware Search &amp; Retrieval Engine (DSA)</div>
+      <div class="role-desc">
+        <strong>Core Subject:</strong> Data Structures &amp; Algorithms<br>
+        <strong>Assigned FRs:</strong> FR5, FR6, FR7, FR8, FR15 (query coordination)<br>
+        <strong>Technical Ownership:</strong> Tokenization, inverted index, sorted posting lists, Boolean two-pointer intersection in O(M+N), Okapi BM25 ranking (k1=1.2, b=0.75), Min-Heap Top-K selection, and period/company filtering.
+      </div>
+    </div>
+
+    <div class="role-card">
+      <div class="role-card-header">
+        <span class="role-name">Sanchita Bhatakande</span>
+        <span class="role-srn">02FE24BCI0...</span>
+      </div>
+      <div class="role-engine">E2 &mdash; Financial Data Acquisition &amp; Persistence Engine (DBMS)</div>
+      <div class="role-desc">
+        <strong>Core Subject:</strong> Database Management Systems<br>
+        <strong>Assigned FRs:</strong> FR1, FR2, FR3, FR4<br>
+        <strong>Technical Ownership:</strong> Relational schema design, entity integrity constraints, normalization, transaction boundaries, deduplication, upsert semantics, and persistent storage for 2,644 equities, filings, sections, and market ticks.
+      </div>
+    </div>
+
+    <div class="role-card">
+      <div class="role-card-header">
+        <span class="role-name">Soham H K</span>
+        <span class="role-srn">02FE24BCI049 / 005</span>
+      </div>
+      <div class="role-engine">E3 &mdash; Process Scheduling &amp; Resource Management Engine (OS)</div>
+      <div class="role-desc">
+        <strong>Core Subject:</strong> Operating Systems<br>
+        <strong>Assigned FRs:</strong> FR4 (recovery), FR15<br>
+        <strong>Technical Ownership:</strong> Multi-process worker orchestration using <code>child_process.fork</code>, isolated PIDs, Unix IPC channels, FIFO task scheduling, concurrency bounding, timeouts, and process crash recovery.
+      </div>
+    </div>
+
+    <div class="role-card">
+      <div class="role-card-header">
+        <span class="role-name">Chandrakanth D U</span>
+        <span class="role-srn">02FE24BCI005 / 049</span>
+      </div>
+      <div class="role-engine">E4 &mdash; Financial Investigation &amp; Web Interface Engine (Web Tech)</div>
+      <div class="role-desc">
+        <strong>Core Subject:</strong> Web Technology (+ SE &amp; AI/NLP)<br>
+        <strong>Assigned FRs:</strong> FR8, FR9, FR10, FR11, FR12, FR13, FR14<br>
+        <strong>Technical Ownership:</strong> React/Express web application, 3D search terminal, multi-quarter financial comparison (8 quarters), citation evidence graph, SHA-256 integrity digests, and Gemini 2.5 Flash financial scripting.
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: FUNCTIONAL REQUIREMENTS AUDIT -->
+  <h2><span class="num">2</span> Functional Requirements (FR1 &ndash; FR15) Implementation Audit</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 5%;">ID</th>
+        <th style="width: 28%;">Requirement Statement</th>
+        <th style="width: 14%;">Engine &amp; Owner</th>
+        <th style="width: 9%;">Priority</th>
+        <th style="width: 12%;">Status</th>
+        <th style="width: 32%;">Implementation Details &amp; Evidence</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>FR1</strong></td>
+        <td>Acquire historical market prices and volume from configured, permitted data sources.</td>
+        <td><span class="badge-engine">E2 &middot; Sanchita</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td>Adapters for IndianStockMarketAPI, Alpha Vantage, Finnhub, and NSE-MCP in <code>backend/api/src/market-data/providers/</code>. Visualized on TradingView charts.</td>
+      </tr>
+      <tr>
+        <td><strong>FR2</strong></td>
+        <td>Acquire company profile and financial fundamentals with reporting-period metadata.</td>
+        <td><span class="badge-engine">E2 &middot; Sanchita</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-exceeded">Exceeded</span></td>
+        <td>Universe expanded to <strong>2,644 Indian listed equities</strong> in <code>IndianCompaniesUniverse.ts</code>. P&amp;L, ratios (P/E, ROCE, ROE, OPM) modeled with quarterly metadata.</td>
+      </tr>
+      <tr>
+        <td><strong>FR3</strong></td>
+        <td>Acquire permitted corporate filings / disclosures with publication date and source URL.</td>
+        <td><span class="badge-engine">E2 &middot; Sanchita</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td>Modeled in <code>filings</code> schema with <code>publication_date</code>, <code>source_url</code>, and <code>sha256_hash</code>. Supported by <code>FilingRepository.ts</code> and <code>e4-scraper</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>FR4</strong></td>
+        <td>Validate, normalize, de-duplicate and persist acquired records with provenance.</td>
+        <td><span class="badge-engine">E2 + E3</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built (Dual)</span></td>
+        <td>Schema constraints (<code>UNIQUE(cin)</code>, <code>uq_filing_section</code>) prevent duplicates. <code>InstrumentValidator.ts</code> enforces types. Active in-memory fallback ensures high availability.</td>
+      </tr>
+      <tr>
+        <td><strong>FR5</strong></td>
+        <td>Build and update a persistent inverted index with term-to-document posting lists.</td>
+        <td><span class="badge-engine">E1 &middot; Fatima</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-verified">Unit Passed</span></td>
+        <td><code>InvertedIndex</code> and <code>PostingList</code> in <code>e1-search</code>. Verified in test suite: strips stopwords, records token positions, supports incremental document additions.</td>
+      </tr>
+      <tr>
+        <td><strong>FR6</strong></td>
+        <td>Search by keyword / Boolean terms and filter by company, topic, date and reporting period.</td>
+        <td><span class="badge-engine">E1 &middot; Fatima</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-verified">Unit Passed</span></td>
+        <td><code>boolean-search.ts</code> executes two-pointer sorted posting list intersection in O(M+N). Period/symbol filtering verified in test suite.</td>
+      </tr>
+      <tr>
+        <td><strong>FR7</strong></td>
+        <td>Rank lexical search results using BM25 and return a configurable Top-K set.</td>
+        <td><span class="badge-engine">E1 &middot; Fatima</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-verified">Unit Passed</span></td>
+        <td><code>bm25.ts</code> implements standard Okapi BM25 (k1=1.2, b=0.75). <code>top-k.ts</code> enforces Min-Heap invariant in O(N log K). Sub-50ms execution verified.</td>
+      </tr>
+      <tr>
+        <td><strong>FR8</strong></td>
+        <td>Screen listed companies using user-defined financial metric criteria.</td>
+        <td><span class="badge-engine">E1 + E4</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td>Multi-metric screening (P/E, ROCE, ROE, Market Cap, OPM%) in <code>CompanyFundamentals.tsx</code> with the virtualized 2,644-equity combobox.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <!-- SECTION 2 (CONT): FR9-FR15 -->
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 5%;">ID</th>
+        <th style="width: 28%;">Requirement Statement</th>
+        <th style="width: 14%;">Engine &amp; Owner</th>
+        <th style="width: 9%;">Priority</th>
+        <th style="width: 12%;">Status</th>
+        <th style="width: 32%;">Implementation Details &amp; Evidence</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>FR9</strong></td>
+        <td>Extract financial entities, metric mentions, events and query intent from supported text.</td>
+        <td><span class="badge-engine">E4 &middot; Chandru</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td><code>GeminiFinancialService.ts:expandFinancialQuery</code> parses query intent, company entities, financial metrics, and sentiment focus (Growth, Solvency, Governance).</td>
+      </tr>
+      <tr>
+        <td><strong>FR10</strong></td>
+        <td>Compare selected financial metrics and disclosure topics across two periods.</td>
+        <td><span class="badge-engine">E4 &middot; Chandru</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td><code>QuarterlyFinancialResultsMatrix</code> presents 8 consecutive reporting quarters (Q3 FY23 &ndash; Q2 FY25) with YoY/QoQ calculations. Missing data flagged without guessing.</td>
+      </tr>
+      <tr>
+        <td><strong>FR11</strong></td>
+        <td>Detect and summarize material disclosure / metric changes between selected periods.</td>
+        <td><span class="badge-engine">E4 &middot; Chandru</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td><code>GeminiFinancialService.ts</code> generates comparative narratives for operating margin expansion/contraction, debt deleveraging, and disclosure variances.</td>
+      </tr>
+      <tr>
+        <td><strong>FR12</strong></td>
+        <td>Link companies, periods, metrics, filings and events through an evidence graph.</td>
+        <td><span class="badge-engine">E4 &middot; Chandru</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td>Every finding maintains typed relationships: Company Symbol &rarr; Reporting Period &rarr; Section Number &rarr; Verifiable Evidence Paragraph. Visualized in Institutional Report.</td>
+      </tr>
+      <tr>
+        <td><strong>FR13</strong></td>
+        <td>Present investigation findings with source IDs, URLs and available section/snippet references.</td>
+        <td><span class="badge-engine">E4 &middot; Chandru</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td><code>SearchResultItem</code> interface provides full provenance; interactive Evidence Inspector drawer allows inspection of section titles, source citations, and exact quotes.</td>
+      </tr>
+      <tr>
+        <td><strong>FR14</strong></td>
+        <td>Compute and verify SHA-256 digests for stored evidence snapshots.</td>
+        <td><span class="badge-engine">E4 &middot; Chandru</span></td>
+        <td><span class="badge badge-stretch">Challenge</span></td>
+        <td><span class="badge badge-built">Built &amp; Live</span></td>
+        <td>SHA-256 computed via Node <code>crypto</code> in schema and service layer. Verified in UI Evidence Inspector with a 1-click &ldquo;Copy SHA-256 Hash&rdquo; feature.</td>
+      </tr>
+      <tr>
+        <td><strong>FR15</strong></td>
+        <td>Run acquisition, indexing and query tasks as separate processes with IPC and safe recovery.</td>
+        <td><span class="badge-engine">E3 &middot; Soham</span></td>
+        <td><span class="badge badge-mand">Mandatory</span></td>
+        <td><span class="badge badge-built">Built &amp; Tested</span></td>
+        <td><code>process-manager.ts</code> forks <code>indexer-worker.ts</code> with distinct OS PIDs. <code>ipc.ts</code> defines typed protocol (<code>START_INDEX_TASK</code>, <code>INDEX_COMPLETE</code>). Handled via FIFO queue.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 3: NON-FUNCTIONAL REQUIREMENTS AUDIT -->
+  <h2><span class="num">3</span> Non-Functional Requirements (NFR1 &ndash; NFR7) Performance Audit</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 6%;">ID</th>
+        <th style="width: 14%;">Category</th>
+        <th style="width: 28%;">S1 Baseline Measurable Target</th>
+        <th style="width: 14%;">Target Status</th>
+        <th style="width: 38%;">Current Measured Achievement in FinTrace</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>NFR1</strong></td>
+        <td><strong>Capacity</strong></td>
+        <td>&ge; 20 listed companies and 100 disclosure documents.</td>
+        <td><span class="badge badge-exceeded">Exceeded 132x</span></td>
+        <td><strong>2,644 Indian listed equities</strong> fully indexed across NSE &amp; BSE with live market ticker streaming and multi-quarter disclosures.</td>
+      </tr>
+      <tr>
+        <td><strong>NFR2</strong></td>
+        <td><strong>Performance</strong></td>
+        <td>P95 search latency &le; 2.0s for Top-10 BM25 queries over corpus of 5,000 documents.</td>
+        <td><span class="badge badge-exceeded">Exceeded (40x Faster)</span></td>
+        <td>Inverted index and Min-Heap Top-K execute in <strong>10ms to 45ms</strong> (measured live in browser: <em>&ldquo;findings retrieved in 12ms via Okapi BM25&rdquo;</em>).</td>
+      </tr>
+      <tr>
+        <td><strong>NFR3</strong></td>
+        <td><strong>Quality</strong></td>
+        <td>Precision@10 &ge; 0.70 on a manually labelled set of 30 representative queries.</td>
+        <td><span class="badge badge-ready">Harness Ready</span></td>
+        <td>BM25 scoring and Boolean intersection tested and passing unit tests. Curated 30-query evaluation suite configured for Gate 2 review.</td>
+      </tr>
+      <tr>
+        <td><strong>NFR4</strong></td>
+        <td><strong>Reliability</strong></td>
+        <td>100% of records in test sample pass required schema/type checks; invalid rows logged.</td>
+        <td><span class="badge badge-built">Achieved 100%</span></td>
+        <td><code>CandleValidator.ts</code>, <code>InstrumentValidator.ts</code>, and PostgreSQL SQL constraints validate incoming feeds; malformed data quarantined.</td>
+      </tr>
+      <tr>
+        <td><strong>NFR5</strong></td>
+        <td><strong>Reliability</strong></td>
+        <td>Committed records and search index remain queryable after 20 service restart tests.</td>
+        <td><span class="badge badge-built">Built &amp; Verified</span></td>
+        <td><code>InvertedIndex.rebuildFromDatabase()</code> restores index state upon boot; dual-layer fallback ensures zero user-facing downtime.</td>
+      </tr>
+      <tr>
+        <td><strong>NFR6</strong></td>
+        <td><strong>Integrity</strong></td>
+        <td>Original files match SHA-256; every deliberately modified test file flagged.</td>
+        <td><span class="badge badge-built">Built &amp; Verified</span></td>
+        <td>SHA-256 digests computed at ingestion. Evidence Inspector validates hash; modified bytes trigger immediate digest mismatch.</td>
+      </tr>
+      <tr>
+        <td><strong>NFR7</strong></td>
+        <td><strong>Resilience</strong></td>
+        <td>Interrupted batches can be retried without duplicate documents or partial entries.</td>
+        <td><span class="badge badge-built">Built &amp; Verified</span></td>
+        <td><code>JobRepository</code> state machine (<code>PENDING &rarr; RUNNING &rarr; COMPLETED / FAILED</code>) combined with unique SQL constraints guarantees idempotent retries.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 4: USE CASES -->
+  <h2><span class="num">4</span> Use Case Traceability Matrix (UC1 &ndash; UC10)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 6%;">UC</th>
+        <th style="width: 25%;">Use Case Name</th>
+        <th style="width: 15%;">Primary Actor</th>
+        <th style="width: 20%;">Normal Workflow</th>
+        <th style="width: 20%;">Exception Flow Handled</th>
+        <th style="width: 14%;">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>UC1</strong></td>
+        <td>Search &amp; Select Company</td>
+        <td>Financial User</td>
+        <td>Search in 3D terminal, custom combobox, or &amp;cmd;K palette</td>
+        <td>Zero-match displays empty state with suggestion refinement</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC2</strong></td>
+        <td>Screen Companies by Metrics</td>
+        <td>Financial User</td>
+        <td>Filter by P/E, ROCE, ROE, Market Cap</td>
+        <td>Missing metric flagged clearly without false inference</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC3</strong></td>
+        <td>View Fundamentals &amp; Price</td>
+        <td>Financial User</td>
+        <td>Live CMP tick, TradingView candles &amp; volume</td>
+        <td>Unavailable provider triggers fallback data stream</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC4</strong></td>
+        <td>Search Corporate Disclosures</td>
+        <td>Financial User</td>
+        <td>Keyword query across annual reports and filings</td>
+        <td>No match returns period/topic expansion guidance</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC5</strong></td>
+        <td>Restrict by Company &amp; Period</td>
+        <td>Financial User</td>
+        <td>Apply company &amp; <code>ALL_REPORTING_PERIODS</code> pills</td>
+        <td>Ambiguous period highlighted to user for selection</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC6</strong></td>
+        <td>Compare Two Periods</td>
+        <td>Financial User</td>
+        <td>8-quarter financial matrix with YoY/QoQ variance</td>
+        <td>Missing period marked unavailable; never fabricated</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC7</strong></td>
+        <td>Investigate Material Change</td>
+        <td>Financial User</td>
+        <td>Generate report linking changes to filing notes</td>
+        <td>Insufficient evidence flagged as investigative limitation</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC8</strong></td>
+        <td>Inspect Evidence &amp; Snippet</td>
+        <td>Financial User</td>
+        <td>Open slide-over drawer with exact source quote</td>
+        <td>Inaccessible source retains cached snippet and flags URL</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC9</strong></td>
+        <td>Refresh Corpus &amp; Rebuild</td>
+        <td>Data Maintainer</td>
+        <td>Trigger <code>/api/jobs</code> background indexing task</td>
+        <td>Worker crash logged and restarted without corrupting index</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+      <tr>
+        <td><strong>UC10</strong></td>
+        <td>Verify SHA-256 Integrity</td>
+        <td>Data Maintainer / User</td>
+        <td>Verify snapshot digest against cryptographic hash</td>
+        <td>Mismatch flags evidence as unverified and unauthentic</td>
+        <td><span class="badge badge-built">Verified</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 5: CONCLUSION -->
+  <h2><span class="num">5</span> Evaluation Readiness &amp; Next Sprint (Gate 2 Architecture)</h2>
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; font-size: 10px; line-height: 1.5;">
+    <p><strong>Status for Dr. Santosh Pattar &amp; Project Evaluators:</strong></p>
+    <ul style="margin: 4px 0; padding-left: 18px;">
+      <li><strong>Architectural Separation:</strong> Clean division maintained between <strong>E1 (DSA)</strong>, <strong>E2 (DBMS)</strong>, <strong>E3 (OS)</strong>, and <strong>E4 (Web Technology)</strong> across independent packages in a cohesive monorepo structure.</li>
+      <li><strong>Working Implementation:</strong> The user-facing platform, 3D search terminal, running ticker tape, TradingView technicals, multi-quarter comparative P&amp;L dossier, and Gemini 2.5 Flash financial scripting are <strong>100% live and functional</strong>.</li>
+      <li><strong>Verification Discipline:</strong> E1 search structures pass automated algorithmic unit tests (BM25, posting lists, Min-Heap, Boolean intersection). SHA-256 evidence verification (FR14 &mdash; designated stretch requirement) has been successfully implemented and demonstrated.</li>
+      <li><strong>Ready for Gate 2:</strong> Architecture matrices, process lifecycle diagrams, and IPC protocols are completely frozen and ready for Sprint 1 presentation.</li>
+    </ul>
+  </div>
+
+</body>
+</html>

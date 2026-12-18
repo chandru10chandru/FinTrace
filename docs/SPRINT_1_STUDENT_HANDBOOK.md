@@ -22,7 +22,7 @@
 | :--- | :--- | :--- | :--- |
 | **Student A** | `02FE24BCI020` | **Fatima Farhat Kazi** | **E1 — Period-Aware Search & Retrieval Engine (DSA)** |
 | **Student B** | `02FE24BCI021` | **Sanchita Bhatakande** | **E2 — Financial Data Management & Dual-Persistence Engine (DBMS)** |
-| **Student C** | `02FE24BCI049` | **Chandrakanth D U** | **E4 — Concurrent Regulatory Scraper & Report Normalizer; API gateway & React web integration (Web Tech)** |
+| **Student C** | `02FE24BCI049` | **Chandrakanth D U** | **E4 — Web Technology, Dual API Gateway & Interactive Research UI (Web Tech; aux `e4-scraper` helper)** |
 | **Student D** | `02FE24BCI005` | **Soham H K** | **E3 — Process Scheduling & Resource Management Engine (OS)** |
 
 ### Approved Engines
@@ -32,7 +32,7 @@
 | **E1** | **Period-Aware Search & Retrieval Engine** | **Student A (Fatima)** | Builds inverted index & sorted posting lists; executes Levenshtein typo recovery (edit distance <= 2), two-pointer Boolean `AND`/`OR`, Okapi BM25 (`k1=1.2, b=0.75`), Min-Heap Top-K (`O(N log K)`), and non-overlapping multi-window snippets with CSV multi-company/period filters. |
 | **E2** | **Financial Data Management & Dual-Persistence Engine** | **Student B (Sanchita)** | Validates, normalizes, and deduplicates 2,644 companies, 189 filings, 252 filing sections, 168 quarterly fundamentals, and quotes across PostgreSQL 3NF DDL schemas and MongoDB Atlas (`fintrace_db`). |
 | **E3** | **Process Scheduling & Resource Management Engine** | **Student D (Soham)** | Spawns isolated child OS worker processes (`child_process.fork` / `multiprocessing.Process`), coordinates tasks over Unix Duplex Pipe IPC, manages FIFO queues, enforces Mutex (`Atomics` / `threading.Lock`) & `CountingSemaphore(4)` / `BoundedBuffer`, and proves race-free execution via `/api/os/sync-demo`. |
-| **E4** | **Concurrent Regulatory Scraper & Report Normalizer** | **Student C (Chandrakanth)** | Acquires BSE/NSE disclosures via `ConcurrencyQueue`, fetches live/last-close NSE market feeds, and normalizes multi-company briefings; owns the Express 4 + parallel Python FastAPI (`/docs`) gateway and React 18.3 research workspace. |
+| **E4** | **Web Technology & Research Platform Engine** | **Student C (Chandrakanth)** | Owns the Express 4 + parallel Python FastAPI (`/docs`) REST/WebSocket/MCP gateway and React 18.3 research workspace (keyword highlighting, Report-first comparison UI, Screener Dossier, Clerk auth); uses `e4-scraper` (`ConcurrencyQueue` & `ReportNormalizer`) as an auxiliary BSE/NSE exchange helper. |
 
 ---
 
@@ -59,7 +59,7 @@
 | **E1: Search & Retrieval Engine** | Hash-map inverted index, Levenshtein typo correction, sorted postings, Boolean `AND`/`OR`, Okapi BM25, and Top-K Min-Heap. |
 | **E2: Data Management Engine** | Dual persistence across PostgreSQL 3NF relational tables and live MongoDB Atlas (`fintrace_db`) with SHA-256 integrity. |
 | **E3: Process Scheduling & OS Engine** | Isolated child worker PID, Unix Duplex Pipe IPC, FIFO queue, `Atomics`/`Lock` Mutex, `Semaphore(4)`, and `BoundedBuffer`. |
-| **E4: Concurrent Regulatory Scraper** | `ConcurrencyQueue` scraping BSE/NSE exchange announcements and normalizing unified comparison reports. |
+| **E4: Web Platform (API Gateways + React UI)** | Express 4 + FastAPI (`/docs`) REST/WebSocket/MCP APIs, React 18.3 Report-first UI, keyword highlighting, and auxiliary `e4-scraper` queue helper. |
 
 ---
 
@@ -85,7 +85,7 @@
 | **E1** | Period-Aware Search & Ranking | Query text, boolean infix `AND`/`OR`, CSV `companySymbol`, `fiscalYear` | Top-K ranked excerpts with BM25 breakdown, `dsaTrace`, and non-overlapping highlights |
 | **E2** | Financial Data Management & Dual-Persistence | Raw equities universe, filings, Reg 33 statements, exchange quotes | Normalized PostgreSQL 3NF rows + MongoDB BSON documents with **Repositories & ORM** |
 | **E3** | Process Scheduling, OS IPC & Sync | Batch indexing tasks, thread concurrency parameters (`threads`, `useMutex`) | Isolated child OS PID, Pipe IPC job states, Mutex/Semaphore proofs |
-| **E4** | Concurrent Scraper & Web Integration | BSE/NSE regulatory feeds, live Yahoo NSE endpoints, retrieved E1/E2 records | Balanced BSE/NSE cards, comparative peer matrices, charts & React workspace |
+| **E4** | Web Technology, API Gateways & Interactive UI | HTTP REST/WebSocket requests, E1/E2 records, live Yahoo NSE endpoints, auxiliary `e4-scraper` feeds | Interactive React workspace, peer comparison charts, balanced BSE/NSE cards & JSON/OpenAPI responses |
 
 ---
 
@@ -109,7 +109,7 @@
 | **SQL · `companies`** | `id` (PK), `cin` (UK), `symbol` (UK), `isin` (UK), `sector`, `market_cap` | Canonical relational parent for all filings and market instruments (`001_initial_schema.sql`). |
 | **SQL · `filings` & `filing_sections`** | `company_id` / `filing_id` (FK `ON DELETE CASCADE`), `UNIQUE(filing_id, section_number)`, `sha256_hash` | Normalized 3NF storage for corporate reports and section chunks. |
 | **SQL · `background_jobs`** | `id` (PK), `status CHECK ('PENDING','RUNNING','COMPLETED','FAILED')`, `progress CHECK (0..100)`, `worker_pid` | Corrected status constraint (`FAILED` instead of `VALID`) tracking OS IPC jobs. |
-| **SQL · `002_market_data_schema.sql`** | `market_instruments`, `provider_instrument_mappings`, `market_bars` (OHLCV), `financial_facts`, `corporate_actions` | Normalized multi-provider market candle & audited metric storage. |
+| **SQL · `002_market_data_schema.sql`** | `market_instruments`, `provider_instrument_mappings`, `market_bars` (OHLCV), `corporate_filings`, `financial_facts`, `corporate_actions` | Normalized multi-provider market candle & audited Reg 33 metric storage (plus support tables `data_sources`, `data_entitlements`, `ingestion_jobs`). |
 | **MongoDB · `fintrace_db`** | `companies` (2,644), `filings` (189), `filing_sections` (252, Text Idx), `quarterly_fundamentals` (168, Unique `[symbol, period]`), `corporate_actions` (42), `market_quotes` (21) | Live production NoSQL cluster backing fast startup hydration and comparative Reg 33 matrices (`GET /api/mongo/status`). |
 
 ---
@@ -170,7 +170,7 @@
 | :--- | :--- |
 | **Access & Integrity** | Clerk handles user sessions; ingestion/reindexing (`/api/jobs/reindex`) runs in isolated worker processes; statutory text chunks preserve 64-char SHA-256 digests. |
 | **Validation & Resilience** | Invalid queries return HTTP `400`; empty fiscal periods return `scopeNotice` safely; offline/market-close hours cleanly fall back to `NSE LAST CLOSE` exchange quotes. |
-| **Verified Test Suites** | **Vitest** automated suites (no synthetic unverified Playwright tests claimed): `e1-search.test.ts` (**9/9 passing**), `e3-process.test.ts` (**4/4 passing** — child PID, Pipe IPC, Producer-Consumer, `Atomics` Mutex), `e2-data.test.ts`, and `api.test.ts`; live API & Swagger (`/docs`) verification across UI & endpoints. |
+| **Verified Test Suites** | **Vitest** automated suites (only Vitest specs exist in the repo): `e1-search.test.ts` (**9/9 passing**), `e3-process.test.ts` (**4/4 passing** — child PID, Pipe IPC, Producer-Consumer, `Atomics` Mutex), `e2-data.test.ts` (PostgreSQL suite), and `api.test.ts`; live API & Swagger (`/docs`) verification across UI & endpoints. |
 
 ---
 
@@ -179,12 +179,12 @@
 | Engine ID | Implemented & verified scope | Remaining enhancement | File / Test / Git proof |
 | :--- | :--- | :--- | :--- |
 | **E1** | Inverted index, Levenshtein (`<=2`), sorted postings `AND`/`OR`, Okapi BM25, Top-K Min-Heap, multi-window snippets | Disk-based incremental segment compaction | `backend/engines/e1-search/tests/e1-search.test.ts` (**9/9 tests passed**) |
-| **E2** | PostgreSQL DDL (`001` & `002` schemas), 2,644 companies universe, MongoDB Atlas (`252` sections, `168` quarters) | Automated CI PostgreSQL migration smoke test | `backend/engines/e2-data/database/schema.sql` · `e2-data.test.ts` |
+| **E2** | PostgreSQL DDL (`001` & `002` schemas), 2,644 companies universe, MongoDB Atlas (`252` sections, `168` quarters) | Automated CI PostgreSQL migration smoke test | `backend/engines/e2-data/database/schema.sql`, `002_market_data_schema.sql` · `e2-data.test.ts` (`Commit 4c1ce10`) |
 | **E3** | Child worker process (`fork`/`spawn`), Pipe IPC, `Mutex`, `Semaphore(4)`, `BoundedBuffer`, Swagger `/api/os/sync-demo` | Dynamic multi-worker autoscaling pool | `backend/engines/e3-process/tests/e3-process.test.ts` (**4/4 tests passed**) |
-| **E4** | Concurrent scrapers, Report-first multi-company UI, comparison matrix & chart, keyword highlighting, Swagger `/docs` | Real-time broker websocket order-book feed | `frontend/src/components/workspace/ResearchWorkspace.tsx` · Headless Chromium live capture |
+| **E4** | Concurrent scrapers, Report-first multi-company UI, comparison matrix & chart, keyword highlighting, Swagger `/docs` | Real-time broker websocket order-book feed | `frontend/src/components/workspace/ResearchWorkspace.tsx` (`Commit 4c1ce10`) · Headless Chromium live capture |
 
 ![Live Running FinTrace Workspace — Swiggy vs Zomato Comparison](diagrams/09_live_working_screenshot.png)  
-*Figure 4.21: Updated live FinTrace workspace (`http://localhost:5174/#workspace`) executing `"why swiggy and zomato having losses"` — showing multi-company chips `[SWIGGY ×] [ZOMATO ×]`, `10 findings retrieved in 19ms`, side-by-side Q3 FY25 Reg 33 comparison matrix (`₹178.54` / `₹381.80`), and Report-first layout.*
+*Figure 4.21: Updated live FinTrace workspace (`http://localhost:5174/#workspace`) executing `"why swiggy and zomato having losses"` — showing multi-company chips `[SWIGGY ×] [ZOMATO ×]`, `10 findings retrieved in 15ms`, side-by-side Q3 FY25 Reg 33 comparison matrix (`₹178.54` / `₹381.80`, Zomato Revenue `₹6,048 Cr`, OPM `9.2%`, Net Profit `₹280 Cr`), Report-first layout, and highlighted audited filings with SHA-256 hashes below.*
 
 ---
 

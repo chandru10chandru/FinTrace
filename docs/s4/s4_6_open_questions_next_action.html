@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4.6: Open questions & next action — S4 Algorithm and Business Logic Design | FinTrace</title>
+<style>
+  :root {
+    --navy: #0F172A;
+    --slate: #334155;
+    --muted: #64748B;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --orange: #F26522;
+    --blue: #2563EB;
+    --green: #059669;
+    --purple: #7C3AED;
+    --red: #DC2626;
+    --teal: #0D9488;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .topbar {
+    background: linear-gradient(90deg, #0B162C 0%, #172554 100%);
+    color: #fff;
+    padding: 12px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+  .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+  .brand .pill { background: var(--orange); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+  .navlinks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .navlinks a {
+    color: #CBD5E1; text-decoration: none; font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border-radius: 6px; transition: all 0.15s;
+  }
+  .navlinks a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .navlinks a.active { background: var(--orange); color: #fff; }
+  .container { max-width: 1160px; margin: 26px auto 50px auto; padding: 0 22px; }
+  .hero {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px 28px; margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    border-top: 5px solid var(--accent, var(--orange));
+  }
+  .hero-kicker {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px;
+    color: var(--accent, var(--orange)); margin-bottom: 6px;
+  }
+  .hero h1 { font-size: 25px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .hero .sub { color: var(--slate); margin-top: 6px; font-size: 14px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+    background: #F1F5F9; color: #1E293B; padding: 4px 10px; border-radius: 6px; border: 1px solid #E2E8F0;
+  }
+  .badge.green { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+  .badge.blue { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+  .badge.purple { background: #F5F3FF; color: #5B21B6; border-color: #DDD6FE; }
+  .badge.orange { background: #FFF7ED; color: #9A3412; border-color: #FED7AA; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.03);
+  }
+  .card h2 {
+    font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1.5px solid #F1F5F9; padding-bottom: 8px;
+  }
+  .kpi {
+    background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 14px 16px;
+    border-left: 4px solid var(--accent, var(--blue));
+  }
+  .kpi .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .kpi .note { font-size: 11.5px; color: var(--slate); margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  th {
+    background: #0F172A; color: #fff; text-align: left; padding: 9px 10px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; color: #1E293B; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  code, pre { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; }
+  code { background: #F1F5F9; color: #0F172A; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+  pre {
+    background: #0F172A; color: #E2E8F0; padding: 14px 16px; border-radius: 9px;
+    font-size: 12px; overflow-x: auto; line-height: 1.5; margin-top: 8px;
+  }
+  .fig-wrap {
+    text-align: center; background: #F8FAFC; border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-top: 8px;
+  }
+  .fig-wrap img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid #CBD5E1; }
+  .fig-cap { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 8px; }
+  .svg-box { width: 100%; overflow-x: auto; padding: 6px 0; }
+  .pager {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+    gap: 12px; flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 13px;
+    background: #fff; color: var(--navy); border: 1px solid #CBD5E1; transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--orange); color: var(--orange); }
+  .btn.primary { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .btn.primary:hover { background: #D95318; color: #fff; }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+  .t-ok { background: #D1FAE5; color: #065F46; }
+  .t-warn { background: #FEF3C7; color: #92400E; }
+  .t-err { background: #FEE2E2; color: #991B1B; }
+  .t-blue { background: #DBEAFE; color: #1E40AF; }
+  .t-purple { background: #EDE9FE; color: #5B21B6; }
+  .hub-card {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 20px; text-decoration: none; color: inherit;
+    margin-bottom: 12px; transition: all 0.16s;
+  }
+  .hub-card:hover { border-color: var(--orange); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.06); }
+  .hub-left { display: flex; align-items: center; gap: 16px; }
+  .hub-icon {
+    width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0;
+  }
+  .hub-code { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .hub-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+  .hub-desc { font-size: 12.5px; color: var(--slate); margin-top: 2px; }
+  .hub-right { display: flex; align-items: center; gap: 12px; }
+</style>
+</head>
+<body style="--accent:#0D9488;">
+<header class="topbar">
+  <div class="brand">
+    <span>FinTrace · Semester V / 5D-T01 Portfolio</span>
+    <span class="pill">Gate 2 · S4 Design</span>
+  </div>
+  <nav class="navlinks"><a href="index.html" class="">Overview</a>
+<a href="s4_1_algorithm_and_state_model.html" class="">S4.1</a>
+<a href="s4_2_core_algorithm_ds_boundary_cases.html" class="">S4.2</a>
+<a href="s4_3_concurrency_shared_state_strategy.html" class="">S4.3</a>
+<a href="s4_4_business_rules_permissions_state_transitions.html" class="">S4.4</a>
+<a href="s4_5_alternatives_complexity_governing_concepts.html" class="">S4.5</a>
+<a href="s4_6_open_questions_next_action.html" class="active">S4.6</a></nav>
+</header>
+<main class="container">
+  <section class="hero">
+    <div class="hero-kicker">S4 Algorithm and Business Logic Design · Gate 2 — Architecture and Interface Design · S4.6</div>
+    <h1>Open questions and next action</h1>
+    <p class="sub">Open Sprint S4–S7 engineering questions (disk delta-merges, Postgres CI, worker pool scaling, UI E2E) and live Gate 2 commands.</p>
+    <div class="meta-row">
+      <span class="badge blue">5D-T01 · Div D · Team 01 · Guide: Dr. Santosh Pattar</span>
+      <span class="badge green">E1 Search (DSA) · E2 Data · E3 Sync/IPC (OS) · E4 Synthesis</span>
+      <span class="badge orange">Vitest Verified: 9/9 E1 + 4/4 E3</span>
+    </div>
+  </section>
+  
+<div class="grid-3">
+  <div class="kpi" style="--accent:#0D9488;"><div class="lbl">Core DSA + OS</div><div class="val">13 / 13 PASS</div><div class="note">9/9 E1 + 4/4 E3 Vitest verified</div></div>
+  <div class="kpi" style="--accent:#D97706;"><div class="lbl">Open Items</div><div class="val">4 Action Items</div><div class="note">Targeted cleanly for S4–S7</div></div>
+  <div class="kpi" style="--accent:#2563EB;"><div class="lbl">Defense Status</div><div class="val">Gate 2 Ready</div><div class="note">All engines E1–E4 demonstrable live</div></div>
+</div>
+
+<div class="card">
+  <h2>1. Open Architectural Questions &amp; Risk Priority Map</h2>
+  <div class="svg-box">
+    <svg viewBox="0 0 1040 165" width="100%">
+      <rect x="10" y="15" width="245" height="130" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+      <text x="132" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#92400E">Q1. E1 Disk Delta Merges</text>
+      <text x="132" y="65" text-anchor="middle" font-size="11" fill="#78350F">Currently index rebuilds cleanly in</text>
+      <text x="132" y="82" text-anchor="middle" font-size="11" fill="#78350F">RAM from MongoDB (252 sections).</text>
+      <text x="132" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Need LSM-style segment merge</text>
+      <text x="132" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">when corpus &gt; 50k docs (S5).</text>
+
+      <rect x="270" y="15" width="245" height="130" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+      <text x="392" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#1E40AF">Q2. Multi-Worker Pool</text>
+      <text x="392" y="65" text-anchor="middle" font-size="11" fill="#1E3A8A">Single forked child worker handles</text>
+      <text x="392" y="82" text-anchor="middle" font-size="11" fill="#1E3A8A">batch jobs cleanly today.</text>
+      <text x="392" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#1E40AF">Scale to dynamic 2–4 worker</text>
+      <text x="392" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#1E40AF">pool on multi-core hosts (S5).</text>
+
+      <rect x="530" y="15" width="245" height="130" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+      <text x="652" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#065F46">Q3. Postgres CI Harness</text>
+      <text x="652" y="65" text-anchor="middle" font-size="11" fill="#064E3B">e2-data.test.ts requires live</text>
+      <text x="652" y="82" text-anchor="middle" font-size="11" fill="#064E3B">PostgreSQL container to pass.</text>
+      <text x="652" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Wire docker compose pg service</text>
+      <text x="652" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">into GitHub Actions (S4).</text>
+
+      <rect x="790" y="15" width="240" height="130" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.8"/>
+      <text x="910" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#5B21B6">Q4. E2E &amp; Live Filings</text>
+      <text x="910" y="65" text-anchor="middle" font-size="11" fill="#4C1D95">Vitest covers backend units;</text>
+      <text x="910" y="82" text-anchor="middle" font-size="11" fill="#4C1D95">UI browser tests run manually.</text>
+      <text x="910" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">Add automated E2E specs &amp; full</text>
+      <text x="910" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">NSE PDF OCR pipeline (S6–S7).</text>
+    </svg>
+  </div>
+</div>
+
+<div class="card">
+  <h2>2. Open Questions &amp; Next Action Plan Table</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Open Question / Engineering Gap</th><th>Planned Resolution &amp; Owner</th><th>Target Sprint</th></tr></thead>
+    <tbody>
+      <tr>
+        <td style="white-space:nowrap;"><code>OQ-1</code></td>
+        <td>How should E1 handle incremental index updates once statutory filings surpass RAM comfort (&gt;50k sections)?</td>
+        <td>Implement serialized on-disk delta posting segments + periodic LSM background compaction dispatched via E3 IPC worker. (<strong>E1: Fatima</strong>)</td>
+        <td><span class="tag t-warn">Sprint S5</span></td>
+      </tr>
+      <tr>
+        <td><code>OQ-2</code></td>
+        <td>How can PostgreSQL <code>e2-data.test.ts</code> (currently skipping when local PG is stopped) run green on every commit?</td>
+        <td>Spin up ephemeral PostgreSQL 16 service container executing <code>001</code> &amp; <code>002</code> migrations before Vitest in CI. (<strong>E2: Sanchita</strong>)</td>
+        <td><span class="tag t-warn">Sprint S4</span></td>
+      </tr>
+      <tr>
+        <td><code>OQ-3</code></td>
+        <td>Can E3 scale beyond 1 persistent worker PID when multiple institutional analysts trigger reindexing at once?</td>
+        <td>Extend <code>ProcessManager</code> + <code>ProcessScheduler</code> into a bounded worker pool capped by <code>os.cpus().length</code> &amp; <code>CountingSemaphore</code>. (<strong>E3: Soham</strong>)</td>
+        <td><span class="tag t-warn">Sprint S5</span></td>
+      </tr>
+      <tr>
+        <td><code>OQ-4</code></td>
+        <td>How do we automate regression checks for Report-first UI ordering &amp; SHA-256 verification badges?</td>
+        <td>Author dedicated end-to-end UI test specs verifying SWIGGY vs ZOMATO comparison, highlights &amp; hash inspection. (<strong>E4: Chandrakanth</strong>)</td>
+        <td><span class="tag t-purple">Sprint S6</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>3. Gate 2 Viva Demonstration Commands (Verified Live Today)</h2>
+  <pre># 1. Verify E1 (9/9) + E3 (4/4) automated DSA &amp; OS test suites:
+cd backend &amp;&amp; npx vitest run engines/e1-search/tests/e1-search.test.ts engines/e3-process/tests/e3-process.test.ts
+
+# 2. Prove OS Mutex vs Race Condition live (expected 4000 -&gt; 3000 errors without lock vs 0 errors with lock):
+curl -s -X POST http://localhost:3001/api/os/sync-demo -H "Content-Type: application/json" -d '{"threads":4,"iterations":1000,"useMutex":false}'
+curl -s -X POST http://localhost:3001/api/os/sync-demo -H "Content-Type: application/json" -d '{"threads":4,"iterations":1000,"useMutex":true}'</pre>
+</div>
+
+  <div class="pager">
+    <a class="btn" href="s4_5_alternatives_complexity_governing_concepts.html">&larr; S4.5 Alternatives</a>
+    <a class="btn" href="index.html">All S4 Pages (S4.1–S4.6)</a>
+    <a class="btn primary" href="index.html">Back to S4 Hub &rarr;</a>
+  </div>
+</main>
+</body>
+</html>

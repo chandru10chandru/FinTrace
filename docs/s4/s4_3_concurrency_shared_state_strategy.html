@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4.3: Concurrency & shared-state — S4 Algorithm and Business Logic Design | FinTrace</title>
+<style>
+  :root {
+    --navy: #0F172A;
+    --slate: #334155;
+    --muted: #64748B;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --orange: #F26522;
+    --blue: #2563EB;
+    --green: #059669;
+    --purple: #7C3AED;
+    --red: #DC2626;
+    --teal: #0D9488;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .topbar {
+    background: linear-gradient(90deg, #0B162C 0%, #172554 100%);
+    color: #fff;
+    padding: 12px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+  .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+  .brand .pill { background: var(--orange); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+  .navlinks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .navlinks a {
+    color: #CBD5E1; text-decoration: none; font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border-radius: 6px; transition: all 0.15s;
+  }
+  .navlinks a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .navlinks a.active { background: var(--orange); color: #fff; }
+  .container { max-width: 1160px; margin: 26px auto 50px auto; padding: 0 22px; }
+  .hero {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px 28px; margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    border-top: 5px solid var(--accent, var(--orange));
+  }
+  .hero-kicker {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px;
+    color: var(--accent, var(--orange)); margin-bottom: 6px;
+  }
+  .hero h1 { font-size: 25px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .hero .sub { color: var(--slate); margin-top: 6px; font-size: 14px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+    background: #F1F5F9; color: #1E293B; padding: 4px 10px; border-radius: 6px; border: 1px solid #E2E8F0;
+  }
+  .badge.green { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+  .badge.blue { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+  .badge.purple { background: #F5F3FF; color: #5B21B6; border-color: #DDD6FE; }
+  .badge.orange { background: #FFF7ED; color: #9A3412; border-color: #FED7AA; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.03);
+  }
+  .card h2 {
+    font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1.5px solid #F1F5F9; padding-bottom: 8px;
+  }
+  .kpi {
+    background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 14px 16px;
+    border-left: 4px solid var(--accent, var(--blue));
+  }
+  .kpi .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .kpi .note { font-size: 11.5px; color: var(--slate); margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  th {
+    background: #0F172A; color: #fff; text-align: left; padding: 9px 10px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; color: #1E293B; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  code, pre { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; }
+  code { background: #F1F5F9; color: #0F172A; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+  pre {
+    background: #0F172A; color: #E2E8F0; padding: 14px 16px; border-radius: 9px;
+    font-size: 12px; overflow-x: auto; line-height: 1.5; margin-top: 8px;
+  }
+  .fig-wrap {
+    text-align: center; background: #F8FAFC; border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-top: 8px;
+  }
+  .fig-wrap img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid #CBD5E1; }
+  .fig-cap { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 8px; }
+  .svg-box { width: 100%; overflow-x: auto; padding: 6px 0; }
+  .pager {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+    gap: 12px; flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 13px;
+    background: #fff; color: var(--navy); border: 1px solid #CBD5E1; transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--orange); color: var(--orange); }
+  .btn.primary { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .btn.primary:hover { background: #D95318; color: #fff; }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+  .t-ok { background: #D1FAE5; color: #065F46; }
+  .t-warn { background: #FEF3C7; color: #92400E; }
+  .t-err { background: #FEE2E2; color: #991B1B; }
+  .t-blue { background: #DBEAFE; color: #1E40AF; }
+  .t-purple { background: #EDE9FE; color: #5B21B6; }
+  .hub-card {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 20px; text-decoration: none; color: inherit;
+    margin-bottom: 12px; transition: all 0.16s;
+  }
+  .hub-card:hover { border-color: var(--orange); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.06); }
+  .hub-left { display: flex; align-items: center; gap: 16px; }
+  .hub-icon {
+    width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0;
+  }
+  .hub-code { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .hub-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+  .hub-desc { font-size: 12.5px; color: var(--slate); margin-top: 2px; }
+  .hub-right { display: flex; align-items: center; gap: 12px; }
+</style>
+</head>
+<body style="--accent:#D97706;">
+<header class="topbar">
+  <div class="brand">
+    <span>FinTrace · Semester V / 5D-T01 Portfolio</span>
+    <span class="pill">Gate 2 · S4 Design</span>
+  </div>
+  <nav class="navlinks"><a href="index.html" class="">Overview</a>
+<a href="s4_1_algorithm_and_state_model.html" class="">S4.1</a>
+<a href="s4_2_core_algorithm_ds_boundary_cases.html" class="">S4.2</a>
+<a href="s4_3_concurrency_shared_state_strategy.html" class="active">S4.3</a>
+<a href="s4_4_business_rules_permissions_state_transitions.html" class="">S4.4</a>
+<a href="s4_5_alternatives_complexity_governing_concepts.html" class="">S4.5</a>
+<a href="s4_6_open_questions_next_action.html" class="">S4.6</a></nav>
+</header>
+<main class="container">
+  <section class="hero">
+    <div class="hero-kicker">S4 Algorithm and Business Logic Design · Gate 2 — Architecture and Interface Design · S4.3</div>
+    <h1>Concurrency or shared-state strategy (where relevant)</h1>
+    <p class="sub">Process address-space isolation (Pipe IPC), SharedArrayBuffer Atomics Futex / POSIX Lock Mutex, CountingSemaphore(4), and ConcurrencyQueue.</p>
+    <div class="meta-row">
+      <span class="badge blue">5D-T01 · Div D · Team 01 · Guide: Dr. Santosh Pattar</span>
+      <span class="badge green">E1 Search (DSA) · E2 Data · E3 Sync/IPC (OS) · E4 Synthesis</span>
+      <span class="badge orange">Vitest Verified: 9/9 E1 + 4/4 E3</span>
+    </div>
+  </section>
+  
+<div class="grid-4">
+  <div class="kpi" style="--accent:#D97706;"><div class="lbl">Process Model</div><div class="val">Fork + Pipe</div><div class="note">Isolated PID via child_process.fork</div></div>
+  <div class="kpi" style="--accent:#059669;"><div class="lbl">Thread Mutex</div><div class="val">Atomics / Lock</div><div class="note">0 race errors across 4,000 ops</div></div>
+  <div class="kpi" style="--accent:#7C3AED;"><div class="lbl">Concurrency Cap</div><div class="val">Semaphore(4)</div><div class="note">Scheduler + ConcurrencyQueue</div></div>
+  <div class="kpi" style="--accent:#2563EB;"><div class="lbl">Rate Limiter</div><div class="val">600 ms / Domain</div><div class="note">Protects BSE &amp; NSE feeds</div></div>
+</div>
+
+<div class="card">
+  <h2>1. Shared-State Isolation &amp; Synchronization Architecture</h2>
+  <div class="svg-box">
+    <svg viewBox="0 0 1060 245" width="100%">
+      <rect x="15" y="15" width="320" height="215" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+      <text x="175" y="42" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1E40AF">A. Process Isolation (Zero Shared Heap)</text>
+      <text x="175" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">API Parent PID (Express / FastAPI)</text>
+      <rect x="55" y="82" width="240" height="32" rx="6" fill="#0F172A"/><text x="175" y="102" text-anchor="middle" font-size="11" fill="#fff">Handles UI Search &amp; Quotes Non-Blocking</text>
+      <text x="175" y="136" text-anchor="middle" font-size="11" font-weight="800" fill="#6D28D9">&varr; Unix Duplex Pipe IPC &varr;</text>
+      <text x="175" y="155" text-anchor="middle" font-size="10.5" fill="#475569">START_INDEXING &rarr; PROGRESS % &rarr; COMPLETED</text>
+      <rect x="55" y="170" width="240" height="38" rx="6" fill="#6D28D9"/><text x="175" y="193" text-anchor="middle" font-size="11" fill="#fff">Child Worker PID (indexer-worker)</text>
+
+      <rect x="360" y="15" width="340" height="215" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+      <text x="530" y="42" text-anchor="middle" font-size="13.5" font-weight="800" fill="#065F46">B. Thread Shared-Memory Strategy</text>
+      <rect x="385" y="60" width="290" height="44" rx="6" fill="#fff" stroke="#34D399"/>
+      <text x="530" y="80" text-anchor="middle" font-size="11.5" font-weight="800" fill="#064E3B">SharedArrayBuffer + Atomics Futex</text>
+      <text x="530" y="96" text-anchor="middle" font-size="10" fill="#047857">Atomics.compareExchange(shared,1,0,1) + wait()</text>
+      <rect x="385" y="116" width="290" height="44" rx="6" fill="#fff" stroke="#34D399"/>
+      <text x="530" y="136" text-anchor="middle" font-size="11.5" font-weight="800" fill="#064E3B">sync.ts Primitives + scheduler.ts</text>
+      <text x="530" y="152" text-anchor="middle" font-size="10" fill="#047857">Mutex (FIFO) · CountingSemaphore(4) · BoundedBuffer</text>
+      <rect x="385" y="172" width="290" height="40" rx="6" fill="#065F46"/>
+      <text x="530" y="196" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">Proof: 0 Race Errors vs 3,000 Lost Updates</text>
+
+      <rect x="725" y="15" width="320" height="215" rx="10" fill="#FFF7ED" stroke="#F26522" stroke-width="1.8"/>
+      <text x="885" y="42" text-anchor="middle" font-size="13.5" font-weight="800" fill="#9A3412">C. Web / DB Concurrency Strategy</text>
+      <rect x="745" y="62" width="280" height="44" rx="6" fill="#fff" stroke="#FDBA74"/>
+      <text x="885" y="81" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9A3412">E4 ConcurrencyQueue(4, 600ms)</text>
+      <text x="885" y="97" text-anchor="middle" font-size="10" fill="#7C2D12">Priority heap + per-domain cool-down</text>
+      <rect x="745" y="118" width="280" height="44" rx="6" fill="#fff" stroke="#FDBA74"/>
+      <text x="885" y="137" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9A3412">pg.Pool(max=10) + Atomic Upserts</text>
+      <text x="885" y="153" text-anchor="middle" font-size="10" fill="#7C2D12">ON CONFLICT DO UPDATE prevents races</text>
+      <rect x="745" y="174" width="280" height="38" rx="6" fill="#EA580C"/>
+      <text x="885" y="197" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">JobRepository Thread-Safe Lock</text>
+    </svg>
+  </div>
+</div>
+
+<div class="card">
+  <h2>2. Concurrency Primitives &amp; Verification Table</h2>
+  <table>
+    <thead><tr><th>Shared Resource</th><th>Concurrency Hazard</th><th>FinTrace Synchronization Strategy</th><th>Verified Proof</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Node Main Event Loop</td>
+        <td>CPU-bound filing tokenization blocks HTTP API requests</td>
+        <td><code>ProcessManager</code> forks child OS process (<code>child_process.fork</code> / <code>multiprocessing</code>)</td>
+        <td><code>e3-process.test.ts</code> (different OS PIDs verified)</td>
+      </tr>
+      <tr>
+        <td><code>ProcessScheduler</code> Job Queue</td>
+        <td>Simultaneous <code>/api/jobs/reindex</code> triggers corrupt queue or stampede workers</td>
+        <td><code>Mutex.runExclusive()</code> + <code>CountingSemaphore(4)</code> + FIFO <code>TaskQueue</code> (<code>scheduler.ts</code>)</td>
+        <td><code>e3-process.test.ts</code> (FIFO + semaphore bounds pass)</td>
+      </tr>
+      <tr>
+        <td>Shared Memory Counter</td>
+        <td>Unsynchronized multi-thread Read-Modify-Write loses 75% of updates</td>
+        <td><code>Atomics.compareExchange</code> Futex Mutex (Node) / <code>threading.Lock()</code> (Python)</td>
+        <td><code>POST /api/os/sync-demo</code> (<code>raceErrors: 0</code> with Mutex, <code>3000</code> without)</td>
+      </tr>
+      <tr>
+        <td>BSE / NSE External Feeds</td>
+        <td>Burst scraping triggers HTTP 429 bans &amp; socket exhaustion</td>
+        <td><code>ConcurrencyQueue(maxConcurrency=4, domainMinDelayMs=600)</code> sorted by priority</td>
+        <td>Balanced 4 BSE + 4 NSE cards per comparison report</td>
+      </tr>
+      <tr>
+        <td>E2 Python <code>JobRepository</code></td>
+        <td>Multiple listener threads update job progress dict simultaneously</td>
+        <td>Class-level <code>threading.Lock()</code> protecting all reads/writes (<code>repositories.py</code>)</td>
+        <td>Atomic progress &amp; final <code>COMPLETED</code>/<code>FAILED</code> updates</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  <div class="pager">
+    <a class="btn" href="s4_2_core_algorithm_ds_boundary_cases.html">&larr; S4.2 Core DSA</a>
+    <a class="btn" href="index.html">All S4 Pages (S4.1–S4.6)</a>
+    <a class="btn primary" href="s4_4_business_rules_permissions_state_transitions.html">S4.4 Business Rules &rarr;</a>
+  </div>
+</main>
+</body>
+</html>

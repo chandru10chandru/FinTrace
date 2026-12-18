@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4.2: Core DSA & boundary cases — S4 Algorithm and Business Logic Design | FinTrace</title>
+<style>
+  :root {
+    --navy: #0F172A;
+    --slate: #334155;
+    --muted: #64748B;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --orange: #F26522;
+    --blue: #2563EB;
+    --green: #059669;
+    --purple: #7C3AED;
+    --red: #DC2626;
+    --teal: #0D9488;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .topbar {
+    background: linear-gradient(90deg, #0B162C 0%, #172554 100%);
+    color: #fff;
+    padding: 12px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+  .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+  .brand .pill { background: var(--orange); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+  .navlinks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .navlinks a {
+    color: #CBD5E1; text-decoration: none; font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border-radius: 6px; transition: all 0.15s;
+  }
+  .navlinks a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .navlinks a.active { background: var(--orange); color: #fff; }
+  .container { max-width: 1160px; margin: 26px auto 50px auto; padding: 0 22px; }
+  .hero {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px 28px; margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    border-top: 5px solid var(--accent, var(--orange));
+  }
+  .hero-kicker {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px;
+    color: var(--accent, var(--orange)); margin-bottom: 6px;
+  }
+  .hero h1 { font-size: 25px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .hero .sub { color: var(--slate); margin-top: 6px; font-size: 14px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+    background: #F1F5F9; color: #1E293B; padding: 4px 10px; border-radius: 6px; border: 1px solid #E2E8F0;
+  }
+  .badge.green { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+  .badge.blue { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+  .badge.purple { background: #F5F3FF; color: #5B21B6; border-color: #DDD6FE; }
+  .badge.orange { background: #FFF7ED; color: #9A3412; border-color: #FED7AA; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.03);
+  }
+  .card h2 {
+    font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1.5px solid #F1F5F9; padding-bottom: 8px;
+  }
+  .kpi {
+    background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 14px 16px;
+    border-left: 4px solid var(--accent, var(--blue));
+  }
+  .kpi .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .kpi .note { font-size: 11.5px; color: var(--slate); margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  th {
+    background: #0F172A; color: #fff; text-align: left; padding: 9px 10px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; color: #1E293B; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  code, pre { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; }
+  code { background: #F1F5F9; color: #0F172A; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+  pre {
+    background: #0F172A; color: #E2E8F0; padding: 14px 16px; border-radius: 9px;
+    font-size: 12px; overflow-x: auto; line-height: 1.5; margin-top: 8px;
+  }
+  .fig-wrap {
+    text-align: center; background: #F8FAFC; border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-top: 8px;
+  }
+  .fig-wrap img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid #CBD5E1; }
+  .fig-cap { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 8px; }
+  .svg-box { width: 100%; overflow-x: auto; padding: 6px 0; }
+  .pager {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+    gap: 12px; flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 13px;
+    background: #fff; color: var(--navy); border: 1px solid #CBD5E1; transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--orange); color: var(--orange); }
+  .btn.primary { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .btn.primary:hover { background: #D95318; color: #fff; }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+  .t-ok { background: #D1FAE5; color: #065F46; }
+  .t-warn { background: #FEF3C7; color: #92400E; }
+  .t-err { background: #FEE2E2; color: #991B1B; }
+  .t-blue { background: #DBEAFE; color: #1E40AF; }
+  .t-purple { background: #EDE9FE; color: #5B21B6; }
+  .hub-card {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 20px; text-decoration: none; color: inherit;
+    margin-bottom: 12px; transition: all 0.16s;
+  }
+  .hub-card:hover { border-color: var(--orange); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.06); }
+  .hub-left { display: flex; align-items: center; gap: 16px; }
+  .hub-icon {
+    width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0;
+  }
+  .hub-code { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .hub-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+  .hub-desc { font-size: 12.5px; color: var(--slate); margin-top: 2px; }
+  .hub-right { display: flex; align-items: center; gap: 12px; }
+</style>
+</head>
+<body style="--accent:#059669;">
+<header class="topbar">
+  <div class="brand">
+    <span>FinTrace · Semester V / 5D-T01 Portfolio</span>
+    <span class="pill">Gate 2 · S4 Design</span>
+  </div>
+  <nav class="navlinks"><a href="index.html" class="">Overview</a>
+<a href="s4_1_algorithm_and_state_model.html" class="">S4.1</a>
+<a href="s4_2_core_algorithm_ds_boundary_cases.html" class="active">S4.2</a>
+<a href="s4_3_concurrency_shared_state_strategy.html" class="">S4.3</a>
+<a href="s4_4_business_rules_permissions_state_transitions.html" class="">S4.4</a>
+<a href="s4_5_alternatives_complexity_governing_concepts.html" class="">S4.5</a>
+<a href="s4_6_open_questions_next_action.html" class="">S4.6</a></nav>
+</header>
+<main class="container">
+  <section class="hero">
+    <div class="hero-kicker">S4 Algorithm and Business Logic Design · Gate 2 — Architecture and Interface Design · S4.2</div>
+    <h1>Core algorithm, data structures and boundary cases</h1>
+    <p class="sub">InvertedIndex, Sorted PostingList, Binary TopKHeap, Levenshtein 1D DP, Okapi BM25, and 10 defensive edge-case guards.</p>
+    <div class="meta-row">
+      <span class="badge blue">5D-T01 · Div D · Team 01 · Guide: Dr. Santosh Pattar</span>
+      <span class="badge green">E1 Search (DSA) · E2 Data · E3 Sync/IPC (OS) · E4 Synthesis</span>
+      <span class="badge orange">Vitest Verified: 9/9 E1 + 4/4 E3</span>
+    </div>
+  </section>
+  
+<div class="grid-4">
+  <div class="kpi" style="--accent:#059669;"><div class="lbl">BM25 Constants</div><div class="val">k1=1.2, b=0.75</div><div class="note">Robertson-Sparck Jones IDF</div></div>
+  <div class="kpi" style="--accent:#2563EB;"><div class="lbl">Min-Heap Bound</div><div class="val">K = 10</div><div class="note">Evicts weakest root on beat</div></div>
+  <div class="kpi" style="--accent:#D97706;"><div class="lbl">Snippet Merger</div><div class="val">2 Windows</div><div class="note">Non-overlapping match contexts</div></div>
+  <div class="kpi" style="--accent:#DC2626;"><div class="lbl">Verified Edge Tests</div><div class="val">9 / 9 PASS</div><div class="note">e1-search.test.ts</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>1. Two-Pointer Intersection &amp; Min-Heap Trace Visual</h2>
+    <div class="svg-box">
+      <svg viewBox="0 0 580 270" width="100%">
+        <rect x="0" y="0" width="580" height="270" fill="#fff"/>
+        <text x="290" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Sorted Two-Pointer Intersection: O(M + N)</text>
+        <!-- List A -->
+        <text x="20" y="58" font-size="11.5" font-weight="700" fill="#1E40AF">A ("operating"):</text>
+        <rect x="135" y="42" width="44" height="24" rx="4" fill="#DBEAFE"/><text x="157" y="58" text-anchor="middle" font-size="11" font-weight="700">#12</text>
+        <rect x="187" y="42" width="44" height="24" rx="4" fill="#10B981"/><text x="209" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">#45</text>
+        <rect x="239" y="42" width="44" height="24" rx="4" fill="#DBEAFE"/><text x="261" y="58" text-anchor="middle" font-size="11" font-weight="700">#78</text>
+        <rect x="291" y="42" width="44" height="24" rx="4" fill="#10B981"/><text x="313" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">#101</text>
+
+        <!-- List B -->
+        <text x="20" y="102" font-size="11.5" font-weight="700" fill="#5B21B6">B ("margin"):</text>
+        <rect x="135" y="86" width="44" height="24" rx="4" fill="#EDE9FE"/><text x="157" y="102" text-anchor="middle" font-size="11" font-weight="700">#09</text>
+        <rect x="187" y="86" width="44" height="24" rx="4" fill="#10B981"/><text x="209" y="102" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">#45</text>
+        <rect x="239" y="86" width="44" height="24" rx="4" fill="#10B981"/><text x="261" y="102" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">#101</text>
+
+        <text x="360" y="78" font-size="11" font-weight="700" fill="#065F46">&rarr; Match [#45, #101]</text>
+        <text x="360" y="96" font-size="10.5" fill="#475569">Strictly monotonic i++, j++</text>
+
+        <!-- Min Heap Diagram -->
+        <text x="270" y="148" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Binary Min-Heap (Capacity K = 10) for Top-K Selection</text>
+        <circle cx="240" cy="180" r="18" fill="#F26522"/><text x="240" y="184" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">0.47</text>
+        <line x1="226" y1="192" x2="175" y2="220" stroke="#475569" stroke-width="2"/>
+        <line x1="254" y1="192" x2="305" y2="220" stroke="#475569" stroke-width="2"/>
+        <circle cx="165" cy="232" r="18" fill="#0F172A"/><text x="165" y="236" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">1.84</text>
+        <circle cx="315" cy="232" r="18" fill="#0F172A"/><text x="315" y="236" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">3.42</text>
+        <text x="370" y="195" font-size="11" font-weight="700" fill="#065F46">Score 8.34 &gt; root (0.47)</text>
+        <text x="370" y="213" font-size="11" fill="#475569">&rarr; Replace root &amp; siftDown()</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Core Data Structures Summary</h2>
+    <table>
+      <thead><tr><th>Structure</th><th>Exact Layout</th><th>Why Chosen</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>InvertedIndex</code></td>
+          <td><code>Map&lt;term, PostingList&gt;</code> + <code>Map&lt;docId, docLength&gt;</code></td>
+          <td><code>O(1)</code> average term lookup; incremental doc additions</td>
+        </tr>
+        <tr>
+          <td><code>PostingList</code></td>
+          <td>Sorted <code>PostingEntry[]</code> (asc <code>docId</code>) + <code>docMap</code></td>
+          <td><code>O(M+N)</code> two-pointer intersection + <code>O(1)</code> per-doc TF lookup</td>
+        </tr>
+        <tr>
+          <td><code>TopKHeap</code></td>
+          <td>Array-backed binary Min-Heap (size &le; <code>k</code>)</td>
+          <td>Maintains top <code>K</code> items in <code>O(K)</code> space &amp; <code>O(N log K)</code> time</td>
+        </tr>
+        <tr>
+          <td><code>editDistance()</code></td>
+          <td>Rolling 1D DP array (<code>Int</code> length <code>n+1</code>)</td>
+          <td>Computes Levenshtein distance in <code>O(n)</code> space instead of <code>O(mn)</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. Boundary Cases &amp; Defensive Guards Table (100% Verified in Code)</h2>
+  <table>
+    <thead><tr><th>Boundary / Edge Case</th><th>Risk Without Guard</th><th>FinTrace Code Guard &amp; Location</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Empty or stopword-only query (e.g. <code>"the and of"</code>)</td>
+        <td>Empty posting loop or division by zero in scoring</td>
+        <td><code>if (tokens.length === 0) return { results: [], dsaTrace: emptyTrace(...) }</code> (<code>e1-search/src/index.ts#L157</code>)</td>
+      </tr>
+      <tr>
+        <td>Empty index (<code>avgDocLength == 0</code>)</td>
+        <td><code>docLen / avgLen = NaN</code> corrupts BM25 score</td>
+        <td><code>if (avgLen === 0) return { totalScore: 0, termBreakdown: [] }</code> (<code>bm25.ts#L52</code>)</td>
+      </tr>
+      <tr>
+        <td>Typo term with <code>df == 0</code> (e.g. <code>"relince"</code>)</td>
+        <td>Strict lookup returns 0 findings unfairly</td>
+        <td><code>findClosestTerm(term)</code> recovers nearest vocab term within edit distance <code>&lt;= 2</code> (<code>indexer.ts#L134</code>)</td>
+      </tr>
+      <tr>
+        <td>Short tokens during fuzzy edit distance (len &lt; 4)</td>
+        <td>False positives like <code>"tax"</code> &rarr; <code>"max"</code> or <code>"net"</code> &rarr; <code>"new"</code></td>
+        <td><code>if (token.length &lt; 4) return null</code> + length difference prune <code>&gt; 2</code> (<code>indexer.ts#L135-140</code>)</td>
+      </tr>
+      <tr>
+        <td>Leading/trailing operator (<code>"AND margin"</code>)</td>
+        <td>False Boolean AND mode breaks single-term search</td>
+        <td>Binary infix parser rejects unary/leading <code>AND</code>/<code>OR</code> cleanly (tested in <code>e1-search.test.ts</code>)</td>
+      </tr>
+      <tr>
+        <td>Disjoint terms in natural queries (<code>AUTO</code> mode)</td>
+        <td>Strict <code>AND</code> yields 0 hits on <code>"why swiggy zomato losses"</code></td>
+        <td><code>isExplicitAnd</code> falls back to disjunctive <code>BM25</code> when <code>andIds.length === 0</code> &amp; multi-company/3+ terms (<code>index.ts#L197</code>)</td>
+      </tr>
+      <tr>
+        <td>Multi-company filter CSV (<code>"SWIGGY,ZOMATO"</code>)</td>
+        <td>Exact equality rejects both tickers</td>
+        <td>Splits CSV into uppercase <code>Set&lt;string&gt;</code> &amp; checks <code>allowedCompanies.has(doc.companySymbol)</code> (<code>index.ts#L243</code>)</td>
+      </tr>
+      <tr>
+        <td>Invalid heap cap or zero-score doc (<code>k &lt;= 0</code>, <code>score &lt;= 0</code>)</td>
+        <td>Empty array crash or noise matches polluting Top-K</td>
+        <td><code>this.k = Math.max(1, k)</code> &amp; <code>if (score &lt;= 0) return;</code> (<code>top-k.ts#L17-21</code>)</td>
+      </tr>
+      <tr>
+        <td>Duplicate snippet windows on close hits</td>
+        <td>Shows identical repeated excerpt text twice</td>
+        <td>Non-overlapping multi-window merger sorts offsets &amp; keeps max 2 distinct windows; strips synthetic tail (<code>index.ts#L334</code>)</td>
+      </tr>
+      <tr>
+        <td>Corrupt/blank CIN or SHA-256 ingestion</td>
+        <td>Corrupt records enter relational tables</td>
+        <td><code>SchemaValidator.isValidCin()</code> (21-char regex) &amp; <code>isValidSha256()</code> (64-hex) (<code>schemaValidator.ts</code>)</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  <div class="pager">
+    <a class="btn" href="s4_1_algorithm_and_state_model.html">&larr; S4.1 Model</a>
+    <a class="btn" href="index.html">All S4 Pages (S4.1–S4.6)</a>
+    <a class="btn primary" href="s4_3_concurrency_shared_state_strategy.html">S4.3 Concurrency &rarr;</a>
+  </div>
+</main>
+</body>
+</html>
