@@ -42,26 +42,52 @@ export class PostingList {
    * Runs in O(|listA| + |listB|) time complexity.
    */
   public static intersect(listA: PostingList, listB: PostingList): number[] {
-    const result: number[] = [];
-    const pA = listA.getPostings();
-    const pB = listB.getPostings();
+    return PostingList.intersectWithTrace(listA, listB).matchedIds;
+  }
 
+  /**
+   * Two-pointer intersection with step-by-step comparison trace for DSA visualization.
+   */
+  public static intersectWithTrace(
+    listA: PostingList,
+    listB: PostingList,
+    maxSteps = 20
+  ): { matchedIds: number[]; comparisons: number; steps: string[] } {
+    const pA = listA.getPostings().map(p => p.docId);
+    const pB = listB.getPostings().map(p => p.docId);
+    return PostingList.intersectArraysWithTrace(pA, pB, maxSteps);
+  }
+
+  public static intersectArraysWithTrace(
+    docIdsA: readonly number[],
+    docIdsB: readonly number[],
+    maxSteps = 20
+  ): { matchedIds: number[]; comparisons: number; steps: string[] } {
+    const matchedIds: number[] = [];
+    const steps: string[] = [];
+    let comparisons = 0;
     let i = 0;
     let j = 0;
 
-    while (i < pA.length && j < pB.length) {
-      if (pA[i].docId === pB[j].docId) {
-        result.push(pA[i].docId);
+    while (i < docIdsA.length && j < docIdsB.length) {
+      comparisons++;
+      const a = docIdsA[i];
+      const b = docIdsB[j];
+      if (a === b) {
+        matchedIds.push(a);
+        if (steps.length < maxSteps) steps.push(`A[${i}]=#${a} == B[${j}]=#${b} → MATCH (#${a})`);
         i++;
         j++;
-      } else if (pA[i].docId < pB[j].docId) {
+      } else if (a < b) {
+        if (steps.length < maxSteps) steps.push(`A[${i}]=#${a} < B[${j}]=#${b} → advance i`);
         i++;
       } else {
+        if (steps.length < maxSteps) steps.push(`A[${i}]=#${a} > B[${j}]=#${b} → advance j`);
         j++;
       }
     }
 
-    return result;
+    return { matchedIds, comparisons, steps };
   }
 }
 

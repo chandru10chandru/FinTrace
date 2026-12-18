@@ -34,11 +34,25 @@ export class BM25Scorer {
    * Scores a document against a set of query tokens.
    */
   public score(docId: number, queryTokens: string[]): number {
+    return this.scoreDetailed(docId, queryTokens).totalScore;
+  }
+
+  /**
+   * Computes BM25 score along with per-term IDF/TF breakdown for transparency.
+   */
+  public scoreDetailed(
+    docId: number,
+    queryTokens: string[]
+  ): {
+    totalScore: number;
+    termBreakdown: Array<{ term: string; tf: number; df: number; idf: number; contribution: number }>;
+  } {
     const docLen = this.index.getDocLength(docId);
     const avgLen = this.index.getAvgDocLength();
-    if (avgLen === 0) return 0;
+    if (avgLen === 0) return { totalScore: 0, termBreakdown: [] };
 
     let totalScore = 0;
+    const termBreakdown: Array<{ term: string; tf: number; df: number; idf: number; contribution: number }> = [];
 
     for (const term of queryTokens) {
       const postingList = this.index.getPostingList(term);
@@ -48,15 +62,24 @@ export class BM25Scorer {
       if (!entry) continue;
 
       const tf = entry.termFrequency;
+      const df = postingList.getDocFrequency();
       const termIdf = this.idf(term);
 
       const numerator = tf * (this.k1 + 1);
       const denominator = tf + this.k1 * (1 - this.b + this.b * (docLen / avgLen));
+      const contribution = termIdf * (numerator / denominator);
 
-      totalScore += termIdf * (numerator / denominator);
+      totalScore += contribution;
+      termBreakdown.push({
+        term,
+        tf,
+        df,
+        idf: Number(termIdf.toFixed(4)),
+        contribution: Number(contribution.toFixed(4)),
+      });
     }
 
-    return totalScore;
+    return { totalScore, termBreakdown };
   }
 }
 

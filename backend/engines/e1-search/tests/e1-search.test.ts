@@ -136,5 +136,63 @@ describe('E1: DSA Search Engine (Inverted Index, BM25 & Top-K)', () => {
     expect(symbols).toContain('INFY');
     expect(symbols).not.toContain('RELIANCE');
   });
+
+  it('handles Boolean OR, fuzzy typos, and leading AND natural queries', () => {
+    const engine = new SearchEngine();
+    engine.indexDocuments(sampleDocs);
+
+    const orMatches = engine.search('margin OR retail');
+    expect(orMatches.length).toBe(3);
+
+    // Fuzzy typo match ("relince" -> "reliance") & dangling leading "AND"
+    const fuzzyAndLeading = engine.search('AND relince why having huge revenue');
+    expect(fuzzyAndLeading.length).toBeGreaterThan(0);
+    expect(fuzzyAndLeading[0].companySymbol).toBe('RELIANCE');
+  });
+
+  it('extracts multi-window snippets keeping distant matched query terms visible', () => {
+    const engine = new SearchEngine();
+    engine.indexDocuments([
+      {
+        id: 99,
+        companySymbol: 'SWIGGY',
+        companyName: 'Swiggy Limited',
+        filingTitle: 'Swiggy MD&A FY24',
+        fiscalYear: 'FY24',
+        publicationDate: '2024-06-01T00:00:00Z',
+        sectionNumber: 1,
+        sectionTitle: 'Quick Commerce Losses',
+        content: 'Revenue scaled strongly across metro tiers during FY24. ' + 'Segment commentary on city expansion and logistics routing. '.repeat(6) + 'However dark-store expansion widened EBITDA losses significantly.',
+        sha256Hash: 'test-hash-99',
+      },
+    ]);
+    const hits = engine.search('revenue AND losses', { companySymbol: 'SWIGGY', booleanMode: 'AND' });
+    expect(hits.length).toBe(1);
+    expect(hits[0].snippet.toLowerCase()).toContain('revenue');
+    expect(hits[0].snippet.toLowerCase()).toContain('losses');
+  });
+
+  it('merges nearby match windows cleanly without overlapping duplicate words or Keywords tail', () => {
+    const engine = new SearchEngine();
+    engine.indexDocuments([
+      {
+        id: 100,
+        companySymbol: 'SWIGGY',
+        companyName: 'Swiggy Limited',
+        filingTitle: 'Swiggy MD&A FY24',
+        fiscalYear: 'FY24',
+        publicationDate: '2024-05-15T00:00:00Z',
+        sectionNumber: 1,
+        sectionTitle: 'MD&A',
+        content: 'During FY24, Swiggy Limited scaled gross order value across Food Delivery and Instamart quick-commerce, while reporting an operating loss and negative OPM of -14.5% due to dark-store expansion capex. Keywords: revenue growth, margin, loss',
+        sha256Hash: 'test-hash-100',
+      },
+    ]);
+    const hits = engine.search('swiggy AND loss', { companySymbol: 'SWIGGY', booleanMode: 'AND' });
+    expect(hits.length).toBe(1);
+    const s = hits[0].snippet;
+    expect(s.toLowerCase()).not.toContain('keywords:');
+    expect(s.split('while reporting an').length - 1).toBe(1);
+  });
 });
 

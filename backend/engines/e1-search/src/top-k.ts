@@ -10,6 +10,8 @@ export interface ScoredDoc {
 export class TopKHeap {
   private heap: ScoredDoc[] = [];
   private k: number;
+  private insertions = 0;
+  private evictions = 0;
 
   constructor(k: number) {
     this.k = Math.max(1, k);
@@ -17,14 +19,26 @@ export class TopKHeap {
 
   public insert(docId: number, score: number): void {
     if (score <= 0) return;
+    this.insertions++;
 
     if (this.heap.length < this.k) {
       this.heap.push({ docId, score });
       this.siftUp(this.heap.length - 1);
     } else if (score > this.heap[0].score) {
       this.heap[0] = { docId, score };
+      this.evictions++;
       this.siftDown(0);
     }
+  }
+
+  public getStats(): { k: number; size: number; insertions: number; evictions: number; rootMinScore: number } {
+    return {
+      k: this.k,
+      size: this.heap.length,
+      insertions: this.insertions,
+      evictions: this.evictions,
+      rootMinScore: this.heap.length > 0 ? Number(this.heap[0].score.toFixed(4)) : 0,
+    };
   }
 
   public getSortedResults(): ScoredDoc[] {

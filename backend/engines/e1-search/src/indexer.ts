@@ -30,7 +30,7 @@ export class InvertedIndex {
     'over', 'own', 'same', 'she', 'should', 'so', 'some', 'such', 'than', 'that', 'the', 'their',
     'theirs', 'them', 'then', 'there', 'these', 'they', 'this', 'those', 'through', 'to', 'too',
     'under', 'until', 'up', 'very', 'was', 'we', 'were', 'what', 'when', 'where', 'which', 'while',
-    'who', 'whom', 'why', 'with', 'would'
+    'who', 'whom', 'why', 'with', 'would', 'having', 'huge', 'big', 'small', 'very', 'much', 'give', 'show', 'tell'
   ]);
 
   public static stem(word: string): string {
@@ -54,6 +54,30 @@ export class InvertedIndex {
       .split(/\s+/)
       .filter(t => t.length > 1 && !InvertedIndex.STOPWORDS.has(t))
       .map(t => InvertedIndex.stem(t));
+  }
+
+  public static tokenizeWithTrace(text: string): {
+    rawWords: string[];
+    stopwordsRemoved: string[];
+    stemmedTokens: string[];
+  } {
+    const rawWords = text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(t => t.length > 0);
+    const stopwordsRemoved: string[] = [];
+    const stemmedTokens: string[] = [];
+
+    for (const w of rawWords) {
+      if (w.length <= 1 || InvertedIndex.STOPWORDS.has(w)) {
+        stopwordsRemoved.push(w);
+      } else {
+        stemmedTokens.push(InvertedIndex.stem(w));
+      }
+    }
+
+    return { rawWords, stopwordsRemoved, stemmedTokens };
   }
 
   public addDocument(doc: DocumentMetadata): void {
@@ -102,6 +126,43 @@ export class InvertedIndex {
 
   public getDocLength(docId: number): number {
     return this.docLengths.get(docId) || 0;
+  }
+
+  /**
+   * Lightweight Levenshtein fuzzy match (edit distance <= 2) for misspelled financial terms.
+   */
+  public findClosestTerm(token: string): string | null {
+    if (token.length < 4) return null;
+    let best: string | null = null;
+    let bestDist = 3;
+    let bestDf = -1;
+    for (const [vocabWord, plist] of this.index.entries()) {
+      if (Math.abs(vocabWord.length - token.length) > 2) continue;
+      const dist = InvertedIndex.editDistance(token, vocabWord);
+      const df = plist.getDocFrequency();
+      if (dist < bestDist || (dist === bestDist && bestDist < 3 && df > bestDf)) {
+        bestDist = dist;
+        best = vocabWord;
+        bestDf = df;
+      }
+    }
+    return best;
+  }
+
+  private static editDistance(a: string, b: string): number {
+    const m = a.length;
+    const n = b.length;
+    const dp: number[] = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      let prev = dp[0];
+      dp[0] = i;
+      for (let j = 1; j <= n; j++) {
+        const tmp = dp[j];
+        dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+        prev = tmp;
+      }
+    }
+    return dp[n];
   }
 
   private recalculateStats(): void {

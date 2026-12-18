@@ -12,25 +12,51 @@ export class BooleanSearch {
    * Two-pointer union of two sorted document ID arrays (Boolean OR).
    */
   public static or(docIdsA: number[], docIdsB: number[]): number[] {
-    const result: number[] = [];
+    return BooleanSearch.orWithTrace(docIdsA, docIdsB, 0).matchedIds;
+  }
+
+  public static orWithTrace(
+    docIdsA: readonly number[],
+    docIdsB: readonly number[],
+    maxSteps = 20
+  ): { matchedIds: number[]; comparisons: number; steps: string[] } {
+    const matchedIds: number[] = [];
+    const steps: string[] = [];
+    let comparisons = 0;
     let i = 0;
     let j = 0;
 
     while (i < docIdsA.length && j < docIdsB.length) {
-      if (docIdsA[i] === docIdsB[j]) {
-        result.push(docIdsA[i]);
+      comparisons++;
+      const a = docIdsA[i];
+      const b = docIdsB[j];
+      if (a === b) {
+        matchedIds.push(a);
+        if (steps.length < maxSteps) steps.push(`A[${i}]=#${a} == B[${j}]=#${b} → TAKE #${a} (dedup)`);
         i++;
         j++;
-      } else if (docIdsA[i] < docIdsB[j]) {
-        result.push(docIdsA[i++]);
+      } else if (a < b) {
+        matchedIds.push(a);
+        if (steps.length < maxSteps) steps.push(`A[${i}]=#${a} < B[${j}]=#${b} → TAKE #${a}, advance i`);
+        i++;
       } else {
-        result.push(docIdsB[j++]);
+        matchedIds.push(b);
+        if (steps.length < maxSteps) steps.push(`A[${i}]=#${a} > B[${j}]=#${b} → TAKE #${b}, advance j`);
+        j++;
       }
     }
 
-    while (i < docIdsA.length) result.push(docIdsA[i++]);
-    while (j < docIdsB.length) result.push(docIdsB[j++]);
+    while (i < docIdsA.length) {
+      const a = docIdsA[i++];
+      matchedIds.push(a);
+      if (steps.length < maxSteps) steps.push(`Tail A → TAKE #${a}`);
+    }
+    while (j < docIdsB.length) {
+      const b = docIdsB[j++];
+      matchedIds.push(b);
+      if (steps.length < maxSteps) steps.push(`Tail B → TAKE #${b}`);
+    }
 
-    return result;
+    return { matchedIds, comparisons, steps };
   }
 }
