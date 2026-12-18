@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { highlightKeywords } from '../../utils/highlightKeywords';
 import {
   FileText,
   Award,
@@ -40,6 +41,35 @@ export interface UnifiedResearchReport {
     exchange: string;
   };
   query: string;
+  directQueryAnswer?: string;
+  marketStatus?: string;
+  quoteTimestamp?: string;
+  peerComparisons?: Array<{
+    symbol: string;
+    name: string;
+    sector?: string;
+    ltp?: number;
+    changePercent?: number;
+    previousClose?: number;
+    marketCapCr?: number;
+    marketStatus?: string;
+    latestPeriod?: string;
+    revenueCr?: number;
+    expensesCr?: number;
+    operatingProfitCr?: number;
+    opmPercent?: number;
+    netProfitCr?: number;
+    eps?: number;
+    yoyRevenueGrowthPercent?: number;
+    yoyPatGrowthPercent?: number;
+  }>;
+  comparisonInsights?: {
+    investmentThesis?: string[];
+    keyRiskFactors?: string[];
+    marginTrajectory?: string;
+    debtAndLiquidityProfile?: string;
+    valuationVerdict?: string;
+  };
   executiveSummary: {
     title: string;
     analystVerdict: string;
@@ -50,6 +80,7 @@ export interface UnifiedResearchReport {
   graph: ReportGraphData;
   statutoryFilings: Array<{
     docId: string;
+    companySymbol?: string;
     title: string;
     fiscalPeriod: string;
     filingDate: string;
@@ -83,19 +114,23 @@ interface InstitutionalReportViewProps {
   report: UnifiedResearchReport;
   onBack: () => void;
   onInspectFiling?: (sha256Hash: string) => void;
+  onSelectCompanyDossier?: (symbol: string) => void;
 }
 
 export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = ({
   report,
   onBack,
   onInspectFiling,
+  onSelectCompanyDossier,
 }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
 
   const { company, executiveSummary, graph, statutoryFilings, scrapedExchangeFeeds } = report;
+  const peers = report.peerComparisons || [];
+  const isMultiCompany = peers.length >= 2;
 
-  // Graph coordinate calculations
+  // Graph coordinate calculations (supports both positive and negative values such as negative OPM%)
   const width = 800;
   const height = 220;
   const paddingX = 40;
@@ -103,14 +138,14 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
 
   // Calculate global min and max across all series
   const allValues = graph.series.flatMap((s) => s.data);
-  const rawMin = Math.min(...allValues);
-  const rawMax = Math.max(...allValues);
-  const minVal = Math.floor(rawMin * 0.9);
-  const maxVal = Math.ceil(rawMax * 1.1) || 1;
+  const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
+  const rawMax = allValues.length > 0 ? Math.max(...allValues) : 1;
+  const minVal = rawMin < 0 ? Math.floor(rawMin * 1.15) : Math.floor(rawMin * 0.9);
+  const maxVal = rawMax < 0 ? Math.ceil(rawMax * 0.85) : Math.ceil(rawMax * 1.1) || 1;
   const range = maxVal - minVal || 1;
 
   const getX = (idx: number) =>
-    paddingX + (idx / (graph.xAxisLabels.length - 1)) * (width - paddingX * 2);
+    paddingX + (idx / Math.max(1, graph.xAxisLabels.length - 1)) * (width - paddingX * 2);
 
   const getY = (val: number) =>
     height - paddingY - ((val - minVal) / range) * (height - paddingY * 2);
@@ -145,7 +180,9 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-display font-bold text-gray-950 mt-1">
-              {company.name} ({company.symbol})
+              {isMultiCompany
+                ? peers.map((p) => `${p.name.replace(/\s+Limited$/i, '')} (${p.symbol})`).join(' vs ')
+                : `${company.name} (${company.symbol})`}
             </h1>
             <p className="text-xs text-gray-500 font-sans mt-0.5">
               Target Query: <span className="text-gray-900 font-semibold italic">"{report.query}"</span>
@@ -153,24 +190,28 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-center">
-          <div className="text-right mr-2 hidden sm:block">
-            <span className="text-[10px] font-mono uppercase text-gray-400 block">AUDITED CMP</span>
-            <span className="text-base font-bold font-mono text-gray-950">
-              ₹{company.currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </span>
-          </div>
+        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+          {!isMultiCompany && (
+            <div className="text-right mr-2 hidden sm:block whitespace-nowrap">
+              <span className="text-[10px] font-mono uppercase text-emerald-700 font-bold block whitespace-nowrap">
+                {report.marketStatus || 'NSE LAST CLOSE'}
+              </span>
+              <span className="text-base font-bold font-mono text-gray-950 whitespace-nowrap">
+                ₹{company.currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </span>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 text-gray-600" />
             <span>Export PDF</span>
           </button>
           <button
             type="button"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F26522] hover:bg-[#e05412] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F26522] hover:bg-[#e05412] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
           >
             <Bookmark className="w-3.5 h-3.5" />
             <span>Save Finding</span>
@@ -197,10 +238,154 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
           </div>
         </div>
 
+        {peers.length > 0 && (
+          <div className="space-y-3">
+            <div className={`grid grid-cols-1 ${peers.length >= 2 ? 'sm:grid-cols-2 lg:grid-cols-' + Math.min(peers.length, 4) : 'sm:grid-cols-3'} gap-2.5`}>
+              {peers.map((peer) => (
+                <button
+                  key={peer.symbol}
+                  type="button"
+                  onClick={() => onSelectCompanyDossier && onSelectCompanyDossier(peer.symbol)}
+                  className="text-left flex flex-col justify-between gap-2 px-4 py-3 rounded-xl bg-slate-50/90 hover:bg-orange-50/60 border border-slate-200/80 hover:border-orange-300 transition-all cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2 w-full">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold font-mono text-slate-900 flex items-center gap-1.5">
+                        <span>{peer.symbol}</span>
+                        {peer.latestPeriod && (
+                          <span className="px-1.5 py-0.5 rounded bg-orange-100 text-[#F26522] text-[10px] font-semibold">
+                            {peer.latestPeriod}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">{peer.name}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-bold font-mono text-slate-950">
+                        {peer.ltp ? `₹${peer.ltp.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '—'}
+                      </div>
+                      <div className={`text-[10px] font-mono font-semibold ${(peer.changePercent || 0) >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                        {(peer.changePercent || 0) >= 0 ? '+' : ''}{(peer.changePercent ?? 0).toFixed(2)}% · {peer.marketStatus || 'NSE'}
+                      </div>
+                    </div>
+                  </div>
+                  {peer.revenueCr !== undefined && (
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 text-[11px] font-mono">
+                      <div>
+                        <span className="text-[9px] text-slate-400 uppercase block">Revenue</span>
+                        <span className="font-bold text-slate-900">₹{peer.revenueCr.toLocaleString('en-IN')} Cr</span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] text-slate-400 uppercase block">OPM %</span>
+                        <span className={`font-bold ${(peer.opmPercent ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {peer.opmPercent !== undefined ? `${peer.opmPercent}%` : '—'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] text-slate-400 uppercase block">Net Profit</span>
+                        <span className={`font-bold ${(peer.netProfitCr ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {peer.netProfitCr !== undefined
+                            ? `${peer.netProfitCr >= 0 ? '₹' : '-₹'}${Math.abs(peer.netProfitCr).toLocaleString('en-IN')} Cr`
+                            : '—'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {isMultiCompany && peers.some((p) => p.revenueCr !== undefined) && (
+              <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 border-b border-slate-200/80">
+                    <tr>
+                      <th className="px-3.5 py-2.5 font-semibold">Listed Equity</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">CMP (₹)</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">Quarter</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">Revenue (₹ Cr)</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">YoY Rev %</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">Op. Profit (₹ Cr)</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">OPM %</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">Net Profit/Loss</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">EPS (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {peers.map((p) => (
+                      <tr
+                        key={p.symbol}
+                        onClick={() => onSelectCompanyDossier && onSelectCompanyDossier(p.symbol)}
+                        className="hover:bg-orange-50/40 cursor-pointer transition-colors"
+                      >
+                        <td className="px-3.5 py-2.5 font-bold text-slate-900">
+                          {p.symbol}
+                          <span className="block font-sans font-normal text-[10px] text-slate-500 truncate max-w-[160px]">{p.name}</span>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right font-bold text-slate-950">
+                          {p.ltp ? `₹${p.ltp.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '—'}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right text-slate-600">{p.latestPeriod || '—'}</td>
+                        <td className="px-3.5 py-2.5 text-right font-semibold text-slate-900">
+                          {p.revenueCr !== undefined ? `₹${p.revenueCr.toLocaleString('en-IN')}` : '—'}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right text-emerald-700 font-semibold">
+                          {p.yoyRevenueGrowthPercent !== undefined ? `+${p.yoyRevenueGrowthPercent}%` : '—'}
+                        </td>
+                        <td className={`px-3.5 py-2.5 text-right font-semibold ${(p.operatingProfitCr ?? 0) >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
+                          {p.operatingProfitCr !== undefined ? `₹${p.operatingProfitCr.toLocaleString('en-IN')}` : '—'}
+                        </td>
+                        <td className={`px-3.5 py-2.5 text-right font-bold ${(p.opmPercent ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {p.opmPercent !== undefined ? `${p.opmPercent}%` : '—'}
+                        </td>
+                        <td className={`px-3.5 py-2.5 text-right font-bold ${(p.netProfitCr ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {p.netProfitCr !== undefined ? `${p.netProfitCr >= 0 ? '₹' : '-₹'}${Math.abs(p.netProfitCr).toLocaleString('en-IN')} Cr` : '—'}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right text-slate-700">
+                          {p.eps !== undefined ? `₹${p.eps}` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="p-4 rounded-xl bg-orange-50/50 border border-orange-200/80 text-xs sm:text-sm text-gray-800 font-sans leading-relaxed">
-          <strong className="text-[#F26522] font-semibold">Analyst Disclosure Synthesis: </strong>
-          {executiveSummary.analystVerdict}
+          <strong className="text-[#F26522] font-semibold">
+            Cross-Engine Fundamental Summary:{' '}
+          </strong>
+          {report.directQueryAnswer || executiveSummary.analystVerdict}
         </div>
+
+        {report.comparisonInsights && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {report.comparisonInsights.marginTrajectory && (
+              <div className="p-3.5 rounded-xl bg-slate-50/80 border border-black/5 text-xs space-y-1">
+                <div className="text-[10px] font-mono uppercase font-bold text-[#F26522]">Margin Trajectory</div>
+                <p className="text-gray-700 leading-relaxed">{report.comparisonInsights.marginTrajectory}</p>
+              </div>
+            )}
+            {report.comparisonInsights.debtAndLiquidityProfile && (
+              <div className="p-3.5 rounded-xl bg-slate-50/80 border border-black/5 text-xs space-y-1">
+                <div className="text-[10px] font-mono uppercase font-bold text-emerald-700">Debt & Liquidity Profile</div>
+                <p className="text-gray-700 leading-relaxed">{report.comparisonInsights.debtAndLiquidityProfile}</p>
+              </div>
+            )}
+            {report.comparisonInsights.keyRiskFactors && report.comparisonInsights.keyRiskFactors.length > 0 && (
+              <div className="md:col-span-2 p-3.5 rounded-xl bg-rose-50/40 border border-rose-200/70 text-xs space-y-1.5">
+                <div className="text-[10px] font-mono uppercase font-bold text-rose-700">Key Statutory Risk Factors</div>
+                <ul className="list-disc pl-4 space-y-1 text-gray-700">
+                  {report.comparisonInsights.keyRiskFactors.map((rf, idx) => (
+                    <li key={idx}>{rf}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
           {executiveSummary.bulletPoints.map((pt, i) => (
@@ -375,7 +560,12 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-xs flex-wrap">
+                    {filing.companySymbol && (
+                      <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">
+                        {filing.companySymbol}
+                      </span>
+                    )}
                     <span className="font-bold font-display text-gray-950 text-sm">
                       {filing.title}
                     </span>
@@ -387,7 +577,7 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
                     </span>
                   </div>
                   <span className="text-xs font-mono text-gray-500 block mt-0.5">
-                    {filing.section}
+                    {highlightKeywords(filing.section, report.query)}
                   </span>
                 </div>
                 <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-mono font-bold shrink-0">
@@ -396,7 +586,7 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
               </div>
 
               <blockquote className="p-3 bg-white rounded-lg border-l-3 border-[#F26522] text-xs text-gray-700 font-sans italic leading-relaxed">
-                "{filing.verifiedExcerpt}"
+                "{highlightKeywords(filing.verifiedExcerpt, report.query)}"
               </blockquote>
 
               <div className="flex items-center justify-between pt-1 text-xs">
@@ -452,9 +642,9 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
         {/* BSE Announcements List */}
         <div className="space-y-3">
           <h4 className="text-xs font-mono font-bold uppercase text-gray-500 tracking-wider">
-            BSE India Corporate Announcements (Latest 4 Ingested)
+            BSE India Corporate Announcements ({scrapedExchangeFeeds.bseAnnouncements.length} Records)
           </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className={`grid grid-cols-1 ${scrapedExchangeFeeds.bseAnnouncements.length >= 2 ? 'md:grid-cols-2' : ''} gap-3`}>
             {scrapedExchangeFeeds.bseAnnouncements.map((ann, idx) => (
               <div
                 key={idx}
@@ -495,16 +685,19 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
         {/* NSE Corporate Actions List */}
         <div className="pt-2 space-y-3">
           <h4 className="text-xs font-mono font-bold uppercase text-gray-500 tracking-wider">
-            NSE India Corporate Actions & Board Resolutions
+            NSE India Corporate Actions & Board Resolutions ({scrapedExchangeFeeds.nseCorporateActions.length} Records)
           </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className={`grid grid-cols-1 ${scrapedExchangeFeeds.nseCorporateActions.length >= 2 ? 'md:grid-cols-2' : ''} gap-3`}>
             {scrapedExchangeFeeds.nseCorporateActions.map((action, idx) => (
               <div
                 key={idx}
-                className="p-3.5 rounded-xl bg-gray-50/80 border border-black/5 flex items-center justify-between"
+                className="p-3.5 rounded-xl bg-gray-50/80 border border-black/5 flex items-center justify-between gap-2"
               >
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                      {action.symbol}
+                    </span>
                     <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                       {action.actionType}
                     </span>
@@ -516,7 +709,7 @@ export const InstitutionalReportView: React.FC<InstitutionalReportViewProps> = (
                     Ex-Date: {action.exDate} · Record Date: {action.recordDate}
                   </div>
                 </div>
-                <span className="text-xs font-mono font-bold text-gray-700 bg-white px-2.5 py-1 rounded-lg border border-black/5">
+                <span className="text-xs font-mono font-bold text-gray-700 bg-white px-2.5 py-1 rounded-lg border border-black/5 shrink-0">
                   NSE: {action.series}
                 </span>
               </div>

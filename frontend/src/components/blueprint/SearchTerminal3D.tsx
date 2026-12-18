@@ -9,11 +9,13 @@ interface SearchTerminal3DProps {
   setSearchQuery: (query: string) => void;
   onRunSearch: (query: string) => void;
   isSearching: boolean;
-  dockedCompany: Company | null;
-  setDockedCompany: (company: Company | null) => void;
+  dockedCompanies: Company[];
+  onAddCompany: (company: Company) => void;
+  onRemoveCompany: (symbol: string) => void;
+  onToggleCompany: (symbol: string, company?: Company) => void;
   companies: Company[];
   selectedCompany: string;
-  setSelectedCompany: (sym: string) => void;
+  selectedCompanies: string[];
   selectedPeriod: string;
   setSelectedPeriod: (period: string) => void;
 }
@@ -23,11 +25,13 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
   setSearchQuery,
   onRunSearch,
   isSearching,
-  dockedCompany,
-  setDockedCompany,
+  dockedCompanies,
+  onAddCompany,
+  onRemoveCompany,
+  onToggleCompany,
   companies,
   selectedCompany,
-  setSelectedCompany,
+  selectedCompanies,
   selectedPeriod,
   setSelectedPeriod,
 }) => {
@@ -129,22 +133,28 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
               <Search className="w-5 h-5 text-[#F26522] drop-shadow-xs" />
             </div>
 
-            {/* Docked Scoped Company Pill (Two-Stage Inquiry Mode) */}
-            {dockedCompany && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-100/90 text-[#F26522] border border-orange-300 font-mono text-xs font-bold shrink-0 shadow-2xs animate-fadeIn">
-                <span>🏢 {dockedCompany.symbol}</span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDockedCompany(null);
-                    setSelectedCompany('ALL');
-                  }}
-                  className="hover:text-black ml-1 cursor-pointer font-bold transition-colors"
-                  title="Clear Scoped Company"
-                >
-                  ✕
-                </button>
+            {/* Docked Scoped Company Pills (Supports 1 or Multiple Companies Side-by-Side) */}
+            {dockedCompanies.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap shrink-0 max-w-[45%]">
+                {dockedCompanies.map((comp) => (
+                  <div
+                    key={comp.symbol}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-orange-100/90 text-[#F26522] border border-orange-300 font-mono text-xs font-bold shrink-0 shadow-2xs"
+                  >
+                    <span>🏢 {comp.symbol}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveCompany(comp.symbol);
+                      }}
+                      className="hover:text-black ml-0.5 cursor-pointer font-bold transition-colors"
+                      title={`Remove ${comp.symbol}`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -156,11 +166,19 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
                 setSearchQuery(e.target.value);
                 setAutocompleteOpen(true);
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Backspace' && !searchQuery && dockedCompanies.length > 0) {
+                  onRemoveCompany(dockedCompanies[dockedCompanies.length - 1].symbol);
+                }
+              }}
               onFocus={() => setAutocompleteOpen(true)}
+              onBlur={() => setTimeout(() => setAutocompleteOpen(false), 150)}
               placeholder={
-                dockedCompany
-                  ? `Inquire ${dockedCompany.name} (e.g. Q2 margins, debt covenants, revenue growth)...`
-                  : 'Search corporate disclosures, debt covenants, revenue margins...'
+                dockedCompanies.length > 1
+                  ? `Compare ${dockedCompanies.map((c) => c.symbol).join(' vs ')} (e.g. losses, margins, revenue)...`
+                  : dockedCompanies.length === 1
+                  ? `Type a 2nd company or ask about ${dockedCompanies[0].name}...`
+                  : 'Search companies, compare peers (e.g. swiggy and zomato), or ask questions...'
               }
               className="w-full bg-transparent px-3 py-2.5 text-xs sm:text-sm text-gray-950 placeholder-gray-400 focus:outline-none font-medium"
             />
@@ -176,10 +194,10 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
                   <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   <span>Synthesizing...</span>
                 </>
-              ) : dockedCompany ? (
+              ) : dockedCompanies.length > 0 ? (
                 <>
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>{searchQuery.trim() ? 'Generate Report' : 'Company Details'}</span>
+                  <span>{searchQuery.trim() ? 'Generate Report' : dockedCompanies.length > 1 ? 'Compare Report' : 'Company Details'}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </>
               ) : !searchQuery.trim() && selectedCompany !== 'ALL' ? (
@@ -197,42 +215,44 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
             </button>
           </form>
 
-          {/* Autocomplete Equities Dropdown */}
-          {autocompleteOpen && searchQuery.trim().length >= 1 && (
-            <div className="absolute top-full left-0 right-0 mt-3 bg-white/98 backdrop-blur-2xl rounded-2xl shadow-2xl border border-black/10 overflow-hidden z-40 max-h-72 overflow-y-auto divide-y divide-black/5 text-left">
+          {/* Autocomplete Equities Dropdown (only when matching stocks exist) */}
+          {autocompleteOpen && searchQuery.trim().length >= 1 && matchingCompanies.length > 0 && (
+            <div className="absolute top-full left-0 right-0 mt-3 bg-white/98 backdrop-blur-2xl rounded-2xl shadow-2xl border border-black/10 overflow-hidden z-[60] max-h-72 overflow-y-auto divide-y divide-black/5 text-left">
               <div className="px-4 py-2 bg-gray-50/90 text-[10px] font-mono text-gray-400 uppercase tracking-wider font-semibold flex items-center justify-between">
                 <span>MATCHING EQUITIES (BSE · NSE)</span>
-                <span>CLICK TO DOCK SCOPE</span>
+                <span>CLICK TO ADD COMPANY</span>
               </div>
-              {matchingCompanies.slice(0, 6).map((comp) => (
-                <div
-                  key={comp.symbol}
-                  onMouseDown={() => {
-                    setDockedCompany(comp);
-                    setSelectedCompany(comp.symbol);
-                    setSearchQuery('');
-                    setAutocompleteOpen(false);
-                  }}
-                  className="p-3.5 hover:bg-orange-50/80 transition-colors flex items-center justify-between cursor-pointer group"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-orange-100 text-[#F26522] group-hover:bg-[#F26522] group-hover:text-white transition-colors">
-                      {comp.symbol}
-                    </span>
-                    <div>
-                      <div className="text-xs font-bold text-gray-950 group-hover:text-[#F26522] transition-colors">
-                        {comp.name}
-                      </div>
-                      <div className="text-[10px] text-gray-400 font-medium">
-                        {comp.sector} &middot; {comp.industry}
+              {matchingCompanies.slice(0, 6).map((comp) => {
+                const alreadyAdded = dockedCompanies.some((d) => d.symbol === comp.symbol);
+                return (
+                  <div
+                    key={comp.symbol}
+                    onMouseDown={() => {
+                      onAddCompany(comp);
+                      setSearchQuery('');
+                      setAutocompleteOpen(false);
+                    }}
+                    className="p-3.5 hover:bg-orange-50/80 transition-colors flex items-center justify-between cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-orange-100 text-[#F26522] group-hover:bg-[#F26522] group-hover:text-white transition-colors">
+                        {comp.symbol}
+                      </span>
+                      <div>
+                        <div className="text-xs font-bold text-gray-950 group-hover:text-[#F26522] transition-colors">
+                          {comp.name}
+                        </div>
+                        <div className="text-[10px] text-gray-400 font-medium">
+                          {comp.sector} &middot; {comp.industry}
+                        </div>
                       </div>
                     </div>
+                    <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 group-hover:border-emerald-300">
+                      {alreadyAdded ? 'Selected ✓' : '+ Add Company'}
+                    </span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 group-hover:border-emerald-300">
-                    Dock Company &rarr;
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -242,16 +262,10 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
       <div className="relative z-50 flex flex-wrap items-center justify-center gap-2 pt-3 text-xs">
         <CompanySelectorCombobox
           selectedCompany={selectedCompany}
+          selectedCompanies={selectedCompanies}
           companies={companies}
-          onSelectCompany={(val, comp) => {
-            setSelectedCompany(val);
-            if (val === 'ALL') {
-              setDockedCompany(null);
-            } else {
-              const found = comp || companies.find((c) => c.symbol === val);
-              if (found) setDockedCompany(found);
-            }
-          }}
+          onSelectCompany={(val, comp) => onToggleCompany(val, comp)}
+          onToggleCompany={onToggleCompany}
         />
 
         <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-black/5 shadow-2xs hover:border-emerald-300 transition-colors">
@@ -263,7 +277,7 @@ export const SearchTerminal3D: React.FC<SearchTerminal3DProps> = ({
           >
             {ALL_REPORTING_PERIODS.map((p) => (
               <option key={p} value={p}>
-                {p === 'ALL' ? '📅 All Reporting Periods' : p}
+                {p === 'ALL' ? 'All Reporting Periods' : p}
               </option>
             ))}
           </select>

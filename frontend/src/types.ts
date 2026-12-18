@@ -32,6 +32,109 @@ export interface SearchResultItem {
   snippet: string;
   score: number;
   sha256Hash: string;
+  operatorUsed?: 'BOOLEAN_AND' | 'BOOLEAN_OR' | 'OKAPI_BM25';
+  bm25Metrics?: {
+    docLength: number;
+    avgDocLength: number;
+    k1: number;
+    b: number;
+    matchingTerms: string[];
+    termBreakdown?: Array<{ term: string; tf: number; df: number; idf: number; contribution: number }>;
+  };
+}
+
+export interface DsaSearchTrace {
+  tokenization: {
+    rawWords: string[];
+    stopwordsRemoved: string[];
+    stemmedTokens: string[];
+  };
+  operatorUsed: 'BOOLEAN_AND' | 'BOOLEAN_OR' | 'OKAPI_BM25';
+  termPostings: Array<{
+    term: string;
+    df: number;
+    idf: number;
+    docIds: number[];
+  }>;
+  twoPointerTrace: {
+    operation: 'INTERSECTION (AND)' | 'UNION (OR)' | 'DISJUNCTIVE_UNION (BM25)';
+    comparisons: number;
+    andIntersectionDocIds: number[];
+    orUnionDocIds: number[];
+    matchedDocIds: number[];
+    steps: string[];
+  };
+  bm25Params: {
+    k1: number;
+    b: number;
+    totalDocuments: number;
+    avgDocLength: number;
+  };
+  topKHeapTrace: {
+    k: number;
+    candidatesEvaluated: number;
+    retainedCount: number;
+    evictions: number;
+    rootMinScore: number;
+    complexity: string;
+  };
+}
+
+export interface OsTelemetryData {
+  runtime: string;
+  runtimeVersion: string;
+  platform: string;
+  cpuCores: number;
+  parentPid: number;
+  workerProcess: {
+    pid: number | null;
+    status: string;
+    ipcChannel: string;
+  };
+  threadingAndSync: {
+    threadModel: string;
+    sharedMemory: string;
+    primitives: string[];
+  };
+  resources: {
+    rssMb: number;
+    heapUsedMb: number;
+    cpuUserMs: number;
+    cpuSystemMs: number;
+    uptimeSec: number;
+  };
+}
+
+export interface OsSyncDemoResult {
+  status?: 'SYNCHRONIZED_OK' | 'RACE_CONDITION_LOST_UPDATES';
+  useMutex?: boolean;
+  runtime: string;
+  parentPid: number;
+  threadCount: number;
+  threadIds: number[];
+  syncMechanism: string;
+  sharedMemoryTest: {
+    iterationsPerThread: number;
+    expectedTotal: number;
+    actualTotal: number;
+    raceErrors: number;
+    durationMs: number;
+  };
+  semaphoreState: {
+    maxPermits: number;
+    availablePermits: number;
+  };
+  mutexState: {
+    totalAcquisitions: number;
+  };
+  timeline: Array<{
+    seq: number;
+    threadId: number;
+    role: string;
+    action: string;
+    counterValue: number;
+    elapsedMs: number;
+  }>;
 }
 
 export interface WatchlistItem {

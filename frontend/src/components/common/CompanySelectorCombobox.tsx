@@ -6,6 +6,8 @@ interface CompanySelectorComboboxProps {
   selectedCompany: string;
   companies: Company[];
   onSelectCompany: (symbol: string, company?: Company) => void;
+  selectedCompanies?: string[];
+  onToggleCompany?: (symbol: string, company?: Company) => void;
   className?: string;
   showAllOption?: boolean;
 }
@@ -16,6 +18,8 @@ export const CompanySelectorCombobox: React.FC<CompanySelectorComboboxProps> = (
   selectedCompany,
   companies,
   onSelectCompany,
+  selectedCompanies,
+  onToggleCompany,
   className = '',
   showAllOption = true,
 }) => {
@@ -42,11 +46,22 @@ export const CompanySelectorCombobox: React.FC<CompanySelectorComboboxProps> = (
     };
   }, [isOpen]);
 
-  // Selected company object
+  const activeMultiSet = useMemo(() => {
+    if (selectedCompanies && selectedCompanies.length > 0) {
+      return new Set(selectedCompanies.map((s) => s.toUpperCase()));
+    }
+    if (selectedCompany && selectedCompany !== 'ALL') {
+      return new Set(selectedCompany.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean));
+    }
+    return new Set<string>();
+  }, [selectedCompanies, selectedCompany]);
+
+  // Selected company object (for single selection display)
   const currentCompany = useMemo(() => {
-    if (selectedCompany === 'ALL') return null;
-    return companies.find((c) => c.symbol.toUpperCase() === selectedCompany.toUpperCase());
-  }, [selectedCompany, companies]);
+    if (activeMultiSet.size !== 1) return null;
+    const only = Array.from(activeMultiSet)[0];
+    return companies.find((c) => c.symbol.toUpperCase() === only);
+  }, [activeMultiSet, companies]);
 
   // Fast filtered companies (capped to 30 for silky smooth rendering)
   const filteredList = useMemo(() => {
@@ -83,6 +98,14 @@ export const CompanySelectorCombobox: React.FC<CompanySelectorComboboxProps> = (
   }, [companies, filterText, selectedSector]);
 
   const handleSelect = (symbol: string, company?: Company) => {
+    if (onToggleCompany) {
+      onToggleCompany(symbol, company);
+      if (symbol === 'ALL') {
+        setIsOpen(false);
+        setFilterText('');
+      }
+      return;
+    }
     onSelectCompany(symbol, company);
     setIsOpen(false);
     setFilterText('');
@@ -94,14 +117,18 @@ export const CompanySelectorCombobox: React.FC<CompanySelectorComboboxProps> = (
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 bg-white/90 hover:bg-white backdrop-blur-md px-3.5 py-1.5 rounded-full border border-black/5 hover:border-orange-300 shadow-2xs transition-all cursor-pointer text-xs font-semibold text-gray-800 group max-w-[280px]"
-        title="Select from 2,644 Indian Listed Equities"
+        className="flex items-center gap-1.5 bg-white/90 hover:bg-white backdrop-blur-md px-3.5 py-1.5 rounded-full border border-black/5 hover:border-orange-300 shadow-2xs transition-all cursor-pointer text-xs font-semibold text-gray-800 group max-w-[300px]"
+        title="Select one or more companies from 2,644 Indian Listed Equities"
       >
         <Building2 className="w-3.5 h-3.5 text-[#F26522] shrink-0" />
         <span className="truncate">
-          {selectedCompany === 'ALL' || !currentCompany
+          {activeMultiSet.size === 0
             ? `All Indian Listed Equities (${companies.length ? companies.length.toLocaleString() : '2,644'})`
-            : `${currentCompany.symbol} · ${currentCompany.name}`}
+            : activeMultiSet.size === 1 && currentCompany
+            ? `${currentCompany.symbol} · ${currentCompany.name}`
+            : activeMultiSet.size === 1
+            ? Array.from(activeMultiSet)[0]
+            : `${Array.from(activeMultiSet).join(' + ')} (${activeMultiSet.size})`}
         </span>
         <ChevronDown className={`w-3.5 h-3.5 text-gray-400 group-hover:text-[#F26522] transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -158,19 +185,19 @@ export const CompanySelectorCombobox: React.FC<CompanySelectorComboboxProps> = (
                 type="button"
                 onClick={() => handleSelect('ALL')}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer text-left ${
-                  selectedCompany === 'ALL' ? 'bg-orange-50 text-[#F26522] font-bold' : 'hover:bg-gray-50 text-gray-800'
+                  activeMultiSet.size === 0 ? 'bg-orange-50 text-[#F26522] font-bold' : 'hover:bg-gray-50 text-gray-800'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-black/5 text-gray-700">ALL</span>
                   <span>🏢 All Indian Listed Equities ({companies.length.toLocaleString()})</span>
                 </div>
-                {selectedCompany === 'ALL' && <Check className="w-3.5 h-3.5 text-[#F26522]" />}
+                {activeMultiSet.size === 0 && <Check className="w-3.5 h-3.5 text-[#F26522]" />}
               </button>
             )}
 
             {filteredList.map((comp) => {
-              const isSelected = selectedCompany.toUpperCase() === comp.symbol.toUpperCase();
+              const isSelected = activeMultiSet.has(comp.symbol.toUpperCase());
               return (
                 <button
                   key={comp.symbol}

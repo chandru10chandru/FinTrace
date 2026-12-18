@@ -1,4 +1,4 @@
-import { Company, SearchResultItem, WatchlistItem, SavedResearchItem } from '../types';
+import { Company, DsaSearchTrace, SearchResultItem, WatchlistItem, SavedResearchItem } from '../types';
 import { INDIAN_LISTED_COMPANIES } from '../data/IndianCompaniesUniverse';
 
 export const ALL_REPORTING_PERIODS = [
@@ -123,12 +123,18 @@ export async function fetchCompanies(): Promise<Company[]> {
   return FALLBACK_COMPANIES;
 }
 
-export async function executeSearch(
+export async function executeSearchWithTrace(
   query: string,
   companySymbol?: string,
   fiscalYear?: string,
-  k = 10
-): Promise<SearchResultItem[]> {
+  k = 10,
+  booleanMode?: 'AUTO' | 'AND' | 'OR' | 'BM25'
+): Promise<{
+  results: SearchResultItem[];
+  dsaTrace: DsaSearchTrace | null;
+  scopeNotice?: string | null;
+  expandedQuery?: string | null;
+}> {
   try {
     const res = await fetch('/api/search', {
       method: 'POST',
@@ -138,20 +144,25 @@ export async function executeSearch(
         companySymbol: companySymbol && companySymbol !== 'ALL' ? companySymbol : undefined,
         fiscalYear: fiscalYear && fiscalYear !== 'ALL' ? fiscalYear : undefined,
         k,
+        booleanMode,
       }),
     });
 
     if (res.ok) {
       const json = await res.json();
-      if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-        return json.data;
+      if (json.data && Array.isArray(json.data)) {
+        return {
+          results: json.data,
+          dsaTrace: json.dsaTrace || null,
+          scopeNotice: json.scopeNotice || null,
+          expandedQuery: json.expandedQuery || null,
+        };
       }
     }
   } catch (err) {
     console.warn('API /api/search unreachable, using fallback search engine:', err);
   }
 
-  // Fallback lexical search matching tokens
   const tokens = query.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
   const results = FALLBACK_RESULTS.filter((item) => {
     const matchCompany = !companySymbol || companySymbol === 'ALL' || item.companySymbol === companySymbol;
@@ -169,7 +180,21 @@ export async function executeSearch(
     };
   });
 
-  return results.sort((a, b) => b.score - a.score);
+  return {
+    results: results.sort((a, b) => b.score - a.score),
+    dsaTrace: null,
+  };
+}
+
+export async function executeSearch(
+  query: string,
+  companySymbol?: string,
+  fiscalYear?: string,
+  k = 10,
+  booleanMode?: 'AUTO' | 'AND' | 'OR' | 'BM25'
+): Promise<SearchResultItem[]> {
+  const { results } = await executeSearchWithTrace(query, companySymbol, fiscalYear, k, booleanMode);
+  return results;
 }
 
 export async function searchFilings(params: { query: string; limit?: number }): Promise<{ results: SearchResultItem[] }> {

@@ -117,7 +117,7 @@ export const RunningTickerTape: React.FC<RunningTickerTapeProps> = ({ onSelectSt
   return (
     <div className="relative w-full overflow-hidden bg-white/80 backdrop-blur-md border-y border-black/5 py-1.5 z-20 flex items-center group">
       {/* Live Badge Fixed on Left */}
-      <div className="shrink-0 pl-3 pr-2 hidden lg:flex items-center gap-1.5 py-0.5 px-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-mono font-bold text-emerald-700 select-none">
+      <div className="shrink-0 mx-3 hidden lg:flex items-center gap-1.5 py-0.5 px-2.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-mono font-bold text-emerald-700 select-none z-10">
         <Radio className="w-2.5 h-2.5 animate-pulse text-emerald-600" />
         <span>NSE/BSE LIVE</span>
       </div>

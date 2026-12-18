@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import {
   getCompanyFundamentals,
+  fetchLiveFundamentals,
   FundamentalMetrics,
   QuarterlyResultRow,
   PeerComparisonRow,
@@ -36,8 +37,21 @@ export const CompanyFundamentals: React.FC<CompanyFundamentalsProps> = ({
   ];
 
   useEffect(() => {
-    const data = getCompanyFundamentals(selectedSymbol);
-    setFundamentals(data);
+    let isMounted = true;
+    const initial = getCompanyFundamentals(selectedSymbol);
+    if (initial) setFundamentals(initial);
+
+    fetchLiveFundamentals(selectedSymbol)
+      .then((live) => {
+        if (isMounted && live) {
+          setFundamentals(live);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
   }, [selectedSymbol]);
 
   if (!fundamentals) return null;

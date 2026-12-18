@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { highlightKeywords } from '../../utils/highlightKeywords';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
@@ -22,10 +23,11 @@ import {
   ChevronDown,
   ArrowUpRight,
 } from 'lucide-react';
-import { Company, SearchResultItem, WatchlistItem, SavedResearchItem, UserSession } from '../../types';
+import { Company, DsaSearchTrace, SearchResultItem, WatchlistItem, SavedResearchItem, UserSession } from '../../types';
 import {
   fetchCompanies,
   executeSearch,
+  executeSearchWithTrace,
   getWatchlist,
   saveWatchlist,
   getSavedResearch,
@@ -130,8 +132,21 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
 
   // Sub-view tab switcher in search results
   const [searchSubView, setSearchSubView] = useState<'report' | 'dossier' | 'technicals' | 'news' | 'filings'>('report');
-  const [dockedCompany, setDockedCompany] = useState<Company | null>(null);
+  const [dockedCompanies, setDockedCompanies] = useState<Company[]>([]);
+  const setDockedCompany = (comp: Company | null) => {
+    setDockedCompanies(comp ? [comp] : []);
+  };
+  const selectedCompanies = useMemo(() => {
+    if (selectedCompany === 'ALL' || !selectedCompany.trim()) return [];
+    return selectedCompany.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+  }, [selectedCompany]);
   const [generatedReport, setGeneratedReport] = useState<UnifiedResearchReport | null>(null);
+  const [scopeNotice, setScopeNotice] = useState<string | null>(null);
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+  const requestSeqRef = useRef(0);
+
+  // Automatic Search Mode ('AUTO' detects uppercase AND/OR seamlessly)
+  const [dsaTrace, setDsaTrace] = useState<DsaSearchTrace | null>(null);
 
   // Screener & Live Ticker State
   const [screenerSymbol, setScreenerSymbol] = useState<string>('TCS');
@@ -139,9 +154,10 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
   const [liveCmp, setLiveCmp] = useState<number>(4125.50);
   const [priceFlash, setPriceFlash] = useState<'up' | 'down' | null>(null);
 
-  // Synchronize screener symbol with selected company and live market data
+  // Synchronize screener symbol with primary selected company and live market data
   useEffect(() => {
-    const sym = selectedCompany !== 'ALL' ? selectedCompany : 'TCS';
+    const primaryFromSelected = selectedCompany !== 'ALL' ? selectedCompany.split(',')[0].trim().toUpperCase() : '';
+    const sym = primaryFromSelected || 'TCS';
     setScreenerSymbol(sym);
     const data = getCompanyFundamentals(sym);
     setScreenerFundamentals(data);
@@ -211,79 +227,449 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     }
   };
 
-  const handleRunSearch = async (queryText: string) => {
-    const q = queryText.trim();
-    if (!q) {
-      // User searched without query: open full Company Details & Fundamentals Dossier directly
-      const targetSym = (selectedCompany !== 'ALL' ? selectedCompany : (dockedCompany?.symbol || 'TCS')).toUpperCase();
-      const comp = companies.find((c) => c.symbol.toUpperCase() === targetSym);
-      if (comp) setDockedCompany(comp);
-      setScreenerSymbol(targetSym);
-      setSelectedCompany(targetSym);
-      setHasSearched(true);
-      setSearchSubView('dossier');
-      const initialData = getCompanyFundamentals(targetSym);
-      setScreenerFundamentals(initialData);
-      setLiveCmp(initialData.metrics.currentPrice);
-      fetchLiveFundamentals(targetSym).then((live) => {
+  const loadDossierCompany = (symbol: string) => {
+    const upper = symbol.toUpperCase();
+    setScreenerSymbol(upper);
+    const data = getCompanyFundamentals(upper);
+    setScreenerFundamentals(data);
+    setLiveCmp(data.metrics.currentPrice);
+    fetchLiveFundamentals(upper).then((live) => {
+      if (live) {
+        setScreenerFundamentals(live);
+        if (live.metrics?.currentPrice) setLiveCmp(live.metrics.currentPrice);
+      }
+    });
+  };
+
+  const switchCompanyScope = async (
+    symbol: string,
+    opts?: { subView?: 'report' | 'dossier' | 'technicals' | 'news' | 'filings'; queryOverride?: string }
+  ) => {
+    const reqId = ++requestSeqRef.current;
+    const upper = symbol.toUpperCase();
+    const comp = companies.find((c) => c.symbol.toUpperCase() === upper);
+    setDockedCompanies(comp ? [comp] : []);
+    setSelectedCompany(upper);
+    setScopeNotice(null);
+    loadDossierCompany(upper);
+    if (opts?.subView) {
+      setSearchSubView(opts.subView);
+    }
+
+    if (!hasSearched && !opts?.queryOverride) {
+      setGeneratedReport(null);
+      return;
+    }
+
+    const nextQuery =
+      opts?.queryOverride ||
+      `${comp?.name || upper} quarterly financial results, profitability, and risk disclosures`;
+    setSearchQuery(nextQuery);
+    setHasSearched(true);
+    setIsSearching(true);
+    setGeneratedReport(null);
+    const start = performance.now();
+    try {
+      const { results, dsaTrace: traceData, scopeNotice: notice } = await executeSearchWithTrace(
+        nextQuery,
+        upper,
+        selectedPeriod,
+        10,
+        'AUTO'
+      );
+      if (reqId !== requestSeqRef.current) return;
+      setSearchResults(results);
+      setDsaTrace(traceData);
+      setScopeNotice(notice || null);
+      setSearchTimeMs(Math.round(performance.now() - start));
+
+      const reportRes = await fetch('/api/search/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: nextQuery,
+          companySymbol: upper,
+          companyName: comp?.name || upper,
+          fiscalYear: selectedPeriod !== 'ALL' ? selectedPeriod : undefined,
+        }),
+      });
+      if (reqId !== requestSeqRef.current) return;
+      if (reportRes.ok) {
+        const reportJson = await reportRes.json();
+        if (reportJson.success && reportJson.report) {
+          setGeneratedReport(reportJson.report);
+          if (!opts?.subView) setSearchSubView('report');
+        }
+      }
+    } catch {
+      // Keep Screener Dossier live even if background report refresh fails
+    } finally {
+      if (reqId === requestSeqRef.current) setIsSearching(false);
+    }
+  };
+
+  /**
+   * Generate a document-grounded report directly from the currently displayed results & active company scope.
+   */
+  const handleGenerateReportFromResults = async (
+    targetSymOverride?: string,
+    targetQueryOverride?: string
+  ) => {
+    const reqId = ++requestSeqRef.current;
+    const resultSyms = Array.from(
+      new Set(
+        searchResults
+          .map((r) => r.companySymbol?.toUpperCase())
+          .filter((s): s is string => Boolean(s))
+      )
+    ).slice(0, 4);
+
+    const activeSyms = targetSymOverride
+      ? [targetSymOverride.toUpperCase()]
+      : selectedCompanies.length > 0
+      ? selectedCompanies
+      : resultSyms.length > 0
+      ? resultSyms
+      : [screenerSymbol || 'RELIANCE'];
+
+    const reportQuery =
+      (targetQueryOverride || searchQuery || '').trim() ||
+      `Analyze ${activeSyms.join(' and ')} financial results, profitability margins, and listed risk disclosures`;
+    const companyFilter = activeSyms.join(',');
+    const companyNameLabel = activeSyms
+      .map((s) => companies.find((c) => c.symbol.toUpperCase() === s)?.name || s)
+      .join(' vs ');
+
+    setIsGeneratingReport(true);
+    setSearchSubView('report');
+    setGeneratedReport(null);
+    setTimeout(() => {
+      document.getElementById('generated-report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+    try {
+      const reportRes = await fetch('/api/search/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: reportQuery,
+          companySymbol: companyFilter,
+          companyName: companyNameLabel,
+          fiscalYear: selectedPeriod !== 'ALL' ? selectedPeriod : undefined,
+        }),
+      });
+      if (reqId !== requestSeqRef.current) return;
+      if (reportRes.ok) {
+        const reportJson = await reportRes.json();
+        if (reportJson.success && reportJson.report) {
+          setGeneratedReport(reportJson.report);
+        }
+      }
+    } catch (err) {
+      console.warn('Report synthesis from results failed:', err);
+    } finally {
+      if (reqId === requestSeqRef.current) setIsGeneratingReport(false);
+    }
+  };
+
+  const handleAddCompany = (company: Company) => {
+    const sym = company.symbol.toUpperCase();
+    if (dockedCompanies.some((c) => c.symbol.toUpperCase() === sym)) return;
+    if (dockedCompanies.length >= 4) return;
+    const next = [...dockedCompanies, company];
+    setDockedCompanies(next);
+    setSelectedCompany(next.map((c) => c.symbol).join(','));
+    loadDossierCompany(company.symbol);
+  };
+
+  const handleRemoveCompany = (symbol: string) => {
+    const sym = symbol.toUpperCase();
+    const next = dockedCompanies.filter((c) => c.symbol.toUpperCase() !== sym);
+    setDockedCompanies(next);
+    setSelectedCompany(next.length > 0 ? next.map((c) => c.symbol).join(',') : 'ALL');
+    if (next.length > 0) {
+      setScreenerSymbol(next[0].symbol);
+    }
+  };
+
+  const handleToggleCompany = (symbol: string, company?: Company, reSearchWithQuery?: string) => {
+    const upper = symbol.toUpperCase();
+    if (upper === 'ALL') {
+      setDockedCompanies([]);
+      setSelectedCompany('ALL');
+      if (reSearchWithQuery !== undefined) {
+        handleRunSearch(reSearchWithQuery, 'ALL');
+      }
+      return;
+    }
+
+    const exists = dockedCompanies.some((c) => c.symbol.toUpperCase() === upper) || selectedCompanies.includes(upper);
+    let nextList: Company[];
+    if (exists) {
+      nextList = dockedCompanies.filter((c) => c.symbol.toUpperCase() !== upper);
+      // Also preserve any selectedCompanies not yet in dockedCompanies
+      selectedCompanies
+        .filter((s) => s !== upper && !nextList.some((c) => c.symbol.toUpperCase() === s))
+        .forEach((s) => {
+          const found = companies.find((c) => c.symbol.toUpperCase() === s);
+          if (found) nextList.push(found);
+        });
+    } else {
+      const targetComp = company || companies.find((c) => c.symbol.toUpperCase() === upper);
+      const base = [...dockedCompanies];
+      selectedCompanies.forEach((s) => {
+        if (!base.some((c) => c.symbol.toUpperCase() === s)) {
+          const found = companies.find((c) => c.symbol.toUpperCase() === s);
+          if (found) base.push(found);
+        }
+      });
+      if (targetComp && base.length < 4) {
+        nextList = [...base, targetComp];
+      } else {
+        nextList = base;
+      }
+    }
+
+    setDockedCompanies(nextList);
+    const nextFilter = nextList.length > 0 ? nextList.map((c) => c.symbol).join(',') : 'ALL';
+    setSelectedCompany(nextFilter);
+    if (nextList.length > 0) {
+      setScreenerSymbol(nextList[0].symbol);
+      fetchLiveFundamentals(nextList[0].symbol).then((live) => {
         if (live) {
           setScreenerFundamentals(live);
           if (live.metrics?.currentPrice) setLiveCmp(live.metrics.currentPrice);
         }
+      });
+    }
+    if (reSearchWithQuery !== undefined) {
+      handleRunSearch(reSearchWithQuery, nextFilter);
+    }
+  };
+
+  const handleRunSearch = async (
+    queryText: string,
+    overrideCompanyFilter?: string,
+    overridePeriod?: string
+  ) => {
+    const reqId = ++requestSeqRef.current;
+    const q = queryText.trim();
+    const activeMode = 'AUTO' as const;
+    const activePeriod = overridePeriod !== undefined ? overridePeriod : selectedPeriod;
+    const activeScope = overrideCompanyFilter !== undefined ? overrideCompanyFilter : selectedCompany;
+    const activeScopeSyms = activeScope !== 'ALL'
+      ? activeScope.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
+      : dockedCompanies.map((c) => c.symbol.toUpperCase());
+
+    setScopeNotice(null);
+
+    if (!q) {
+      // If 2+ companies are docked/selected, synthesize a multi-company comparison report
+      if (activeScopeSyms.length >= 2) {
+        const compQuery = 'Compare financial performance, revenue growth, profitability margins, and statutory risk disclosures';
+        const companyFilter = activeScopeSyms.join(',');
+        setIsSearching(true);
+        setHasSearched(true);
+        setGeneratedReport(null);
+        setSearchQuery(compQuery);
+        const start = performance.now();
+        setScreenerSymbol(activeScopeSyms[0]);
+        const initData = getCompanyFundamentals(activeScopeSyms[0]);
+        setScreenerFundamentals(initData);
+        setLiveCmp(initData.metrics.currentPrice);
+        try {
+          const { results, dsaTrace: traceData, scopeNotice: notice } = await executeSearchWithTrace(
+            compQuery,
+            companyFilter,
+            activePeriod,
+            10,
+            activeMode
+          );
+          if (reqId !== requestSeqRef.current) return;
+          setSearchResults(results);
+          setDsaTrace(traceData);
+          setScopeNotice(notice || null);
+          setSearchTimeMs(Math.round(performance.now() - start));
+          const namesLabel = activeScopeSyms
+            .map((s) => companies.find((c) => c.symbol.toUpperCase() === s)?.name || s)
+            .join(' vs ');
+          const reportRes = await fetch('/api/search/report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              query: compQuery,
+              companySymbol: companyFilter,
+              companyName: namesLabel,
+              fiscalYear: activePeriod !== 'ALL' ? activePeriod : undefined,
+            }),
+          });
+          if (reqId !== requestSeqRef.current) return;
+          if (reportRes.ok) {
+            const reportJson = await reportRes.json();
+            if (reportJson.success && reportJson.report) {
+              setGeneratedReport(reportJson.report);
+              setSearchSubView('report');
+            }
+          }
+        } catch {
+          if (reqId === requestSeqRef.current) setSearchResults(FALLBACK_RESULTS);
+        } finally {
+          if (reqId === requestSeqRef.current) setIsSearching(false);
+        }
+        return;
+      }
+
+      // Single company or empty search: open full Company Details & Fundamentals Dossier directly and sync its report
+      const targetSym = (activeScopeSyms[0] || 'TCS').toUpperCase();
+      const comp = companies.find((c) => c.symbol.toUpperCase() === targetSym);
+      await switchCompanyScope(targetSym, {
+        subView: 'dossier',
+        queryOverride: `${comp?.name || targetSym} quarterly financial results and risk disclosures`,
       });
       return;
     }
 
     setIsSearching(true);
     setHasSearched(true);
+    setGeneratedReport(null);
     setSearchQuery(q);
     const start = performance.now();
 
-    // Auto-synchronize Screener Dossier with searched company across all 50+ equities
+    // Safe Multi-Company Word-Boundary Detection (Prevents false positives on English words like "trustable" matching "TRU")
+    const TYPO_ALIAS_MAP: Record<string, string> = {
+      ZOAMTO: 'ZOMATO',
+      ZOMTO: 'ZOMATO',
+      ETERNAL: 'ZOMATO',
+      SWIGY: 'SWIGGY',
+      RELAINCE: 'RELIANCE',
+      INFOSIS: 'INFOSYS',
+      TATASTEEL: 'TATASTEEL',
+      HDFC: 'HDFCBANK',
+      ICICI: 'ICICIBANK',
+    };
+    const normalizedForDetect = q
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 0)
+      .map((tok) => TYPO_ALIAS_MAP[tok] || tok);
+
+    const NON_COMPANY_WORDS = new Set([
+      'WHETHER', 'WHAT', 'WHEN', 'WHY', 'HOW', 'IS', 'IT', 'ARE', 'WAS', 'BE', 'CAN',
+      'SAFE', 'TRUSTABLE', 'TRUST', 'GOOD', 'BAD', 'RISK', 'SOLVENCY', 'DEBT', 'LIQUIDITY',
+      'AND', 'OR', 'NOT', 'FOR', 'ALL', 'THE', 'IN', 'ON', 'AT', 'TO', 'BY', 'WITH', 'FROM',
+      'TRU', 'IT', 'DO', 'IF', 'SO', 'NO', 'UP', 'OUT', 'SEE', 'REPORT', 'RESULTS', 'AUDIT',
+      'VS', 'HAVING', 'LOSS', 'LOSSES', 'PROFIT', 'REVENUE', 'COMPARE', 'COMPARISON', 'BETWEEN',
+      'BIG', 'HAVE', 'HUGE', 'MARGIN', 'MARGINS', 'HIGH', 'LOW', 'WHY', 'IS', 'LIMITED', 'INDIA',
+      'GROWTH', 'QUARTERLY', 'FINANCIAL', 'DISCLOSURES', 'SHARE', 'PRICE', 'NEWS', 'FILINGS'
+    ]);
+
+    const matchedCompanies: Company[] = [];
+    const seenMatched = new Set<string>();
+    // 1. Scan tokens in query order so multiple mentioned tickers ("swiggy and zomato") are ALL captured
+    for (const tok of normalizedForDetect) {
+      if (NON_COMPANY_WORDS.has(tok)) continue;
+      const hit = companies.find((c) => c.symbol.toUpperCase() === tok);
+      if (hit && !seenMatched.has(hit.symbol.toUpperCase())) {
+        seenMatched.add(hit.symbol.toUpperCase());
+        matchedCompanies.push(hit);
+      }
+    }
+    // 2. Also match long full company names
     const upper = q.toUpperCase();
-    const matched = companies.find(
-      (c) =>
-        c.symbol.toUpperCase() === upper ||
-        upper.includes(c.symbol.toUpperCase()) ||
-        upper.includes(c.name.toUpperCase())
-    );
-    if (matched) {
-      setScreenerSymbol(matched.symbol);
-      setSelectedCompany(matched.symbol);
-      const data = getCompanyFundamentals(matched.symbol);
-      setScreenerFundamentals(data);
-      setLiveCmp(data.metrics.currentPrice);
-    } else {
-      const firstWord = upper.split(' ')[0].replace(/[^A-Z0-9-]/g, '');
-      if (firstWord.length >= 2 && firstWord.length <= 15) {
-        setScreenerSymbol(firstWord);
-        const data = getCompanyFundamentals(firstWord);
-        setScreenerFundamentals(data);
-        setLiveCmp(data.metrics.currentPrice);
+    for (const c of companies) {
+      if (c.name.length >= 6 && upper.includes(c.name.toUpperCase()) && !seenMatched.has(c.symbol.toUpperCase())) {
+        seenMatched.add(c.symbol.toUpperCase());
+        matchedCompanies.push(c);
       }
     }
 
+    const startsWithJoiner = /^(AND|OR|VS|&)\b/i.test(q);
+    let targetSyms: string[];
+    if (overrideCompanyFilter !== undefined) {
+      targetSyms = activeScopeSyms;
+    } else if (matchedCompanies.length >= 1 && !startsWithJoiner) {
+      // Fresh query naming 1+ company (e.g. "infy margin" or "swiggy and zomato"): replace stale comparison scope cleanly
+      targetSyms = matchedCompanies.map((c) => c.symbol.toUpperCase());
+    } else if (startsWithJoiner) {
+      const combined = new Set<string>(dockedCompanies.map((c) => c.symbol.toUpperCase()));
+      matchedCompanies.forEach((c) => combined.add(c.symbol.toUpperCase()));
+      if (combined.size === 0 && activeScope !== 'ALL') {
+        activeScopeSyms.forEach((s) => combined.add(s));
+      }
+      targetSyms = Array.from(combined);
+    } else {
+      // Company-free topic query: honor visibly docked chips or active filter scope
+      targetSyms = dockedCompanies.map((c) => c.symbol.toUpperCase());
+      if (targetSyms.length === 0 && activeScope !== 'ALL') {
+        targetSyms = activeScopeSyms;
+      }
+    }
+
+    // Sync chips & selectedCompany cleanly to resolved scope
+    if (overrideCompanyFilter === undefined) {
+      if (targetSyms.length > 0) {
+        const nextDocked = targetSyms
+          .map((sym) => companies.find((c) => c.symbol.toUpperCase() === sym))
+          .filter((c): c is Company => Boolean(c));
+        setDockedCompanies(nextDocked);
+        setSelectedCompany(targetSyms.join(','));
+      } else {
+        setDockedCompanies([]);
+        setSelectedCompany('ALL');
+      }
+    }
+
+    const primarySym = targetSyms[0] || 'RELIANCE';
+    setScreenerSymbol(primarySym);
+    const primaryData = getCompanyFundamentals(primarySym);
+    setScreenerFundamentals(primaryData);
+    setLiveCmp(primaryData.metrics.currentPrice);
+
     try {
-      const results = await executeSearch(q, selectedCompany, selectedPeriod);
+      // Clean leading boolean joiner ("AND zoamto losses" -> "SWIGGY zomato losses") and normalize known ticker typos
+      const cleanedQuery = q
+        .replace(/^(AND|OR|VS|&)\s+/i, '')
+        .replace(/\bzoamto\b/gi, 'zomato')
+        .replace(/\bswigy\b/gi, 'swiggy')
+        .replace(/\binfosis\b/gi, 'infosys')
+        .replace(/\brelaince\b/gi, 'reliance');
+      const effectiveSearchQuery = startsWithJoiner && targetSyms.length > 0
+        ? `${targetSyms.join(' ')} ${cleanedQuery}`
+        : cleanedQuery;
+      const effectiveCompanyFilter = targetSyms.length > 0 ? targetSyms.join(',') : 'ALL';
+
+      const { results, dsaTrace: traceData, scopeNotice: notice } = await executeSearchWithTrace(
+        effectiveSearchQuery,
+        effectiveCompanyFilter,
+        activePeriod,
+        10,
+        activeMode
+      );
+      if (reqId !== requestSeqRef.current) return;
       setSearchResults(results);
+      setDsaTrace(traceData);
+      setScopeNotice(notice || null);
       setSearchTimeMs(Math.round(performance.now() - start));
       setRecentSearches(addRecentSearch(q));
 
-      // Synthesize Research Report via Engine 4 Concurrent Scraper API
-      const targetSym = matched?.symbol || (selectedCompany !== 'ALL' ? selectedCompany : (dockedCompany?.symbol || 'HDFCBANK'));
-      const targetName = companies.find(c => c.symbol === targetSym)?.name || targetSym;
+      // Synthesize Document-Grounded Research Report across all resolved companies
+      const reportCompanyParam = targetSyms.length > 0 ? targetSyms.join(',') : primarySym;
+      const reportCompanyName = targetSyms.length > 0
+        ? targetSyms.map((s) => companies.find((c) => c.symbol.toUpperCase() === s)?.name || s).join(' vs ')
+        : (companies.find((c) => c.symbol.toUpperCase() === primarySym)?.name || primarySym);
 
       try {
         const reportRes = await fetch('/api/search/report', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            query: q,
-            companySymbol: targetSym,
-            companyName: targetName,
-            fiscalYear: selectedPeriod !== 'ALL' ? selectedPeriod : undefined,
+            query: effectiveSearchQuery,
+            companySymbol: reportCompanyParam,
+            companyName: reportCompanyName,
+            fiscalYear: activePeriod !== 'ALL' ? activePeriod : undefined,
           }),
         });
+        if (reqId !== requestSeqRef.current) return;
         if (reportRes.ok) {
           const reportJson = await reportRes.json();
           if (reportJson.success && reportJson.report) {
@@ -295,10 +681,12 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
         console.warn('API report generation failed, using fallback synthesizer', err);
       }
     } catch {
-      setSearchResults(FALLBACK_RESULTS);
-      setSearchTimeMs(18);
+      if (reqId === requestSeqRef.current) {
+        setSearchResults(FALLBACK_RESULTS);
+        setSearchTimeMs(18);
+      }
     } finally {
-      setIsSearching(false);
+      if (reqId === requestSeqRef.current) setIsSearching(false);
     }
   };
 
@@ -352,8 +740,8 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       {/* Radiant Motion Background with Bright Saturated Wave Aura */}
       <MotionBackground opacity={0.88} />
 
-      {/* FLOATING PILL HEADER (EXACT MATCH TO USER REFERENCE IMAGE 2) */}
-      <header className="sticky top-4 z-40 px-4 sm:px-6 max-w-7xl mx-auto w-full">
+      {/* FLOATING PILL HEADER */}
+      <header className="sticky top-4 z-[60] px-4 sm:px-6 max-w-7xl mx-auto w-full">
         <div className="bg-white/95 backdrop-blur-md px-5 py-2.5 rounded-full border border-black/10 shadow-[0_4px_24px_rgba(0,0,0,0.06)] flex items-center justify-between gap-3">
           {/* Left: Official Brand Logo */}
           <div className="flex items-center gap-3">
@@ -493,8 +881,8 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
             </button>
 
             {/* Live Exchange Ingestion Indicator */}
-            <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-semibold whitespace-nowrap shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span>BSE · NSE Live</span>
             </div>
 
@@ -669,11 +1057,13 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                     setSearchQuery={setSearchQuery}
                     onRunSearch={handleRunSearch}
                     isSearching={isSearching}
-                    dockedCompany={dockedCompany}
-                    setDockedCompany={setDockedCompany}
+                    dockedCompanies={dockedCompanies}
+                    onAddCompany={handleAddCompany}
+                    onRemoveCompany={handleRemoveCompany}
+                    onToggleCompany={(sym, comp) => handleToggleCompany(sym, comp)}
                     companies={companies}
                     selectedCompany={selectedCompany}
-                    setSelectedCompany={setSelectedCompany}
+                    selectedCompanies={selectedCompanies}
                     selectedPeriod={selectedPeriod}
                     setSelectedPeriod={setSelectedPeriod}
                   />
@@ -748,10 +1138,37 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                       className="flex items-center gap-2"
                     >
                       <Search className="w-4 h-4 text-gray-400 shrink-0 ml-1" />
+                      {dockedCompanies.length > 0 && (
+                        <div className="flex items-center gap-1 flex-wrap shrink-0">
+                          {dockedCompanies.map((dc) => (
+                            <span
+                              key={`res-chip-${dc.symbol}`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-50 border border-orange-200 text-[#F26522] font-mono text-[11px] font-bold"
+                            >
+                              <span>{dc.symbol}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleCompany(dc.symbol, dc, searchQuery)}
+                                className="hover:text-red-600 cursor-pointer leading-none"
+                                title={`Remove ${dc.symbol} filter`}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Backspace' && searchQuery === '' && dockedCompanies.length > 0) {
+                            const last = dockedCompanies[dockedCompanies.length - 1];
+                            handleToggleCompany(last.symbol, last, '');
+                          }
+                        }}
+                        placeholder="Search any listed equity, topic, or comparison (e.g. infy margin growth)..."
                         className="w-full bg-transparent text-xs sm:text-sm text-gray-950 focus:outline-none font-medium px-2"
                       />
                       <button
@@ -763,36 +1180,66 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                       </button>
                     </form>
 
+                    {scopeNotice && (
+                      <div className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium flex items-center justify-between gap-2">
+                        <span>{scopeNotice}</span>
+                        <button
+                          type="button"
+                          onClick={() => setScopeNotice(null)}
+                          className="text-amber-600 hover:text-amber-900 font-bold cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    )}
+
                     {/* Filter Tags & Stats */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/5 text-xs">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-emerald-700 font-semibold text-[11px] flex items-center gap-1.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-emerald-700 font-semibold text-[11px] flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          {searchResults.length} findings retrieved in {searchTimeMs}ms via Okapi BM25
+                          {searchResults.length} findings retrieved in {searchTimeMs}ms
+                          {dsaTrace?.operatorUsed === 'BOOLEAN_AND'
+                            ? ' (Exact Match)'
+                            : dsaTrace?.operatorUsed === 'BOOLEAN_OR'
+                            ? ' (Combined Match)'
+                            : ''}
                         </span>
+                        {dockedCompanies.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCompany('ALL', undefined, searchQuery)}
+                            className="text-[11px] font-mono text-gray-500 hover:text-[#F26522] underline cursor-pointer"
+                          >
+                            Clear Company Scope
+                          </button>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <CompanySelectorCombobox
                           selectedCompany={selectedCompany}
+                          selectedCompanies={selectedCompanies}
                           companies={companies}
                           onSelectCompany={(val, comp) => {
-                            setSelectedCompany(val);
-                            if (val !== 'ALL') {
-                              setScreenerSymbol(val);
-                              if (comp) setDockedCompany(comp);
-                              fetchLiveFundamentals(val).then((live) => {
-                                if (live) setScreenerFundamentals(live);
+                            if (val === 'ALL') {
+                              handleToggleCompany('ALL', undefined, searchQuery);
+                            } else {
+                              switchCompanyScope(val, {
+                                queryOverride: searchQuery || `${comp?.name || val} financial performance and statutory disclosures`,
                               });
                             }
-                            handleRunSearch(searchQuery);
+                          }}
+                          onToggleCompany={(val, comp) => {
+                            handleToggleCompany(val, comp, searchQuery);
                           }}
                         />
 
                         <select
                           value={selectedPeriod}
                           onChange={(e) => {
-                            setSelectedPeriod(e.target.value);
-                            handleRunSearch(searchQuery);
+                            const nextPeriod = e.target.value;
+                            setSelectedPeriod(nextPeriod);
+                            handleRunSearch(searchQuery, undefined, nextPeriod);
                           }}
                           className="bg-white/90 border border-black/10 rounded-lg px-2.5 py-1 text-xs font-medium text-gray-800 cursor-pointer"
                         >
@@ -874,18 +1321,6 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                     </div>
                   </div>
 
-                  {/* CONDITIONAL SUB-VIEW: SYNTHESIZED RESEARCH REPORT WITH DYNAMIC GRAPHS & DB FILINGS */}
-                  {searchSubView === 'report' && generatedReport && (
-                    <InstitutionalReportView
-                      report={generatedReport}
-                      onBack={() => setHasSearched(false)}
-                      onInspectFiling={(hash) => {
-                        const item = searchResults.find((r) => r.sha256Hash === hash);
-                        if (item) setInspectedItem(item);
-                      }}
-                    />
-                  )}
-
                   {/* CONDITIONAL SUB-VIEW: TRADINGVIEW TECHNICALS (MATCHING USER IMAGES 1, 2, 3) */}
                   {(searchSubView === 'technicals' || searchSubView === 'news') && (
                     <TradingViewTechnicals
@@ -924,29 +1359,46 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                           </p>
                         </div>
 
-                        {/* Peer Quick Switcher */}
+                        {/* Peer & Comparison Quick Switcher */}
                         <div className="flex items-center gap-1.5 self-start md:self-center flex-wrap">
+                          {dockedCompanies.length >= 2 && (
+                            <>
+                              <span className="text-[11px] font-mono text-[#F26522] font-bold mr-1">COMPARING:</span>
+                              {dockedCompanies.map((dc) => (
+                                <button
+                                  key={`cmp-${dc.symbol}`}
+                                  type="button"
+                                  onClick={() => loadDossierCompany(dc.symbol)}
+                                  className={`px-3 py-1 rounded-full text-xs font-bold font-mono transition-all cursor-pointer ${
+                                    screenerSymbol.toUpperCase() === dc.symbol.toUpperCase()
+                                      ? 'bg-slate-900 text-white shadow-xs'
+                                      : 'bg-orange-50 text-[#F26522] border border-orange-200 hover:bg-orange-100'
+                                  }`}
+                                >
+                                  {dc.symbol}
+                                </button>
+                              ))}
+                              <span className="text-gray-300 mx-1">|</span>
+                            </>
+                          )}
                           <span className="text-[11px] font-mono text-gray-400 font-semibold mr-1">PEERS:</span>
-                          {(screenerFundamentals.peers.length > 0 ? screenerFundamentals.peers.map((p) => p.symbol) : ['HDFCBANK', 'ICICIBANK', 'SBIN', 'TCS', 'INFY', 'RELIANCE', 'TATAMOTORS']).slice(0, 5).map((sym) => (
-                            <button
-                              key={sym}
-                              type="button"
-                              onClick={() => {
-                                setScreenerSymbol(sym);
-                                setSelectedCompany(sym);
-                                const data = getCompanyFundamentals(sym);
-                                setScreenerFundamentals(data);
-                                setLiveCmp(data.metrics.currentPrice);
-                              }}
-                              className={`px-3 py-1 rounded-full text-xs font-bold font-mono transition-all cursor-pointer ${
-                                screenerSymbol === sym
-                                  ? 'bg-[#F26522] text-white shadow-xs'
-                                  : 'bg-gray-100 text-gray-600 hover:text-gray-950 hover:bg-gray-200'
-                              }`}
-                            >
-                              {sym}
-                            </button>
-                          ))}
+                          {(screenerFundamentals.peers.length > 0 ? screenerFundamentals.peers.map((p) => p.symbol) : ['HDFCBANK', 'ICICIBANK', 'SBIN', 'TCS', 'INFY', 'RELIANCE', 'TATAMOTORS'])
+                            .filter((sym) => !dockedCompanies.some((dc) => dc.symbol.toUpperCase() === sym.toUpperCase()))
+                            .slice(0, 5)
+                            .map((sym) => (
+                              <button
+                                key={sym}
+                                type="button"
+                                onClick={() => switchCompanyScope(sym, { subView: 'dossier' })}
+                                className={`px-3 py-1 rounded-full text-xs font-bold font-mono transition-all cursor-pointer ${
+                                  screenerSymbol === sym
+                                    ? 'bg-[#F26522] text-white shadow-xs'
+                                    : 'bg-gray-100 text-gray-600 hover:text-gray-950 hover:bg-gray-200'
+                                }`}
+                              >
+                                {sym}
+                              </button>
+                            ))}
                         </div>
                       </div>
 
@@ -1097,103 +1549,157 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                     </div>
                   )}
 
-                  {/* Section Title for Statutory Filings Evidence */}
-                  <div className="flex items-center justify-between pt-2">
-                    <div className="flex items-center gap-2">
-                      <FileCheck className="w-4 h-4 text-emerald-600" />
-                      <h3 className="text-xs sm:text-sm font-bold text-gray-950 font-display">
-                        Ranked Statutory Disclosures & Audited Filing Evidence
-                      </h3>
-                    </div>
-                    <span className="text-[10px] font-mono text-gray-400">
-                      Cryptographic Citations (SHA-256)
-                    </span>
-                  </div>
-
-                  {/* Ranked Evidence Results Stream */}
-                  <div className="space-y-4">
-                    {searchResults.map((item) => {
-                      const isBookmarked = savedResearch.some((s) => s.sha256Hash === item.sha256Hash);
-                      const isWatched = watchlist.some((w) => w.symbol === item.companySymbol);
-
-                      return (
-                        <div
-                          key={item.docId}
-                          className="p-5 sm:p-6 rounded-2xl bg-white/90 backdrop-blur-md border border-black/5 hover:border-orange-300 hover:shadow-[0_6px_24px_rgba(242,101,34,0.08)] transition-all space-y-3.5"
-                        >
-                          {/* Result Title & Metadata */}
-                          <div className="flex items-start justify-between gap-4">
-                            <div>
-                              <div className="flex items-center gap-2 text-xs mb-1">
-                                <span className="font-display font-bold text-gray-950 text-sm">
-                                  {item.companyName}
-                                </span>
-                                <span className="px-2.5 py-0.5 rounded-full bg-orange-50 text-[#F26522] border border-orange-200/80 font-mono text-[10px] font-bold">
-                                  {item.fiscalYear}
-                                </span>
-                                <span className="text-[10px] text-gray-400 font-mono">
-                                  {item.publicationDate}
-                                </span>
+                  {/* REPORT FIRST, THEN RANKED STATUTORY FILINGS BELOW */}
+                  {(searchSubView === 'report' || searchSubView === 'filings') && (
+                    <div className="space-y-6">
+                      {/* GENERATED COMPLETE REPORT SECTION (AT TOP FIRST) */}
+                      {searchSubView === 'report' && (
+                        <div id="generated-report-section" className="scroll-mt-24">
+                          {(isSearching || isGeneratingReport) && !generatedReport && (
+                            <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-black/10 shadow-sm p-8 text-center space-y-2 animate-pulse">
+                              <div className="text-sm font-display font-bold text-gray-900">
+                                Synthesizing Complete Research Report...
                               </div>
-                              <h3 className="text-sm font-semibold text-gray-900 leading-tight">
-                                {item.sectionTitle}
-                              </h3>
-                              <div className="text-[11px] text-gray-500 font-medium mt-0.5">
-                                {item.filingTitle} (Section #{item.sectionNumber})
-                              </div>
+                              <p className="text-xs text-gray-500 font-mono">
+                                Reading retrieved statutory filings, MongoDB Reg 33 fundamentals & live NSE/BSE feeds
+                              </p>
                             </div>
+                          )}
+                          {generatedReport && (
+                            <InstitutionalReportView
+                              report={generatedReport}
+                              onBack={() => setHasSearched(false)}
+                              onInspectFiling={(hash) => {
+                                const item = searchResults.find((r) => r.sha256Hash === hash);
+                                if (item) setInspectedItem(item);
+                              }}
+                              onSelectCompanyDossier={(sym) => {
+                                loadDossierCompany(sym);
+                                setSearchSubView('dossier');
+                              }}
+                            />
+                          )}
+                        </div>
+                      )}
 
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-lg">
-                                Score: {item.score.toFixed(2)}
-                              </span>
-                              <button
-                                onClick={() => handleToggleSaveResearch(item)}
-                                className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
-                                  isBookmarked
-                                    ? 'bg-orange-50 border-orange-200 text-[#F26522]'
-                                    : 'border-black/5 text-gray-400 hover:text-gray-900 hover:bg-black/5'
-                                }`}
-                                title={isBookmarked ? 'Remove bookmark' : 'Bookmark finding'}
-                              >
-                                <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-[#F26522]' : ''}`} />
-                              </button>
-                            </div>
+                      {/* RANKED STATUTORY DISCLOSURES & AUDITED FILING EVIDENCE (BELOW REPORT) */}
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                          <div className="flex items-center gap-2">
+                            <FileCheck className="w-4 h-4 text-emerald-600" />
+                            <h3 className="text-xs sm:text-sm font-bold text-gray-950 font-display">
+                              Ranked Statutory Disclosures & Audited Filing Evidence
+                            </h3>
                           </div>
-
-                          {/* Extracted Excerpt */}
-                          <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 text-xs text-gray-800 leading-relaxed font-normal">
-                            "{item.snippet}"
-                          </div>
-
-                          {/* Footer Actions */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/5 text-xs">
-                            <span className="font-mono text-[10px] text-gray-400 flex items-center gap-1">
-                              <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
-                              SHA-256: {item.sha256Hash.substring(0, 16)}...
+                          <div className="flex items-center gap-3">
+                            <span className="text-[10px] font-mono text-gray-400 hidden sm:inline">
+                              Cryptographic Citations (SHA-256)
                             </span>
-
-                            <div className="flex items-center gap-4">
-                              <button
-                                onClick={() => handleToggleWatchlist(item.companySymbol, item.companyName, 'Indian Corporate')}
-                                className="text-xs text-gray-500 hover:text-gray-950 flex items-center gap-1 font-medium transition-colors cursor-pointer"
-                              >
-                                <Star className={`w-3.5 h-3.5 ${isWatched ? 'text-[#F26522] fill-[#F26522]' : 'text-gray-400'}`} />
-                                {isWatched ? 'Watching' : 'Watch Company'}
-                              </button>
-                              <button
-                                onClick={() => setInspectedItem(item)}
-                                className="text-xs font-semibold text-[#F26522] hover:text-[#e05a1a] flex items-center gap-1 group transition-colors cursor-pointer"
-                              >
-                                <span>Inspect Full Evidence</span>
-                                <span className="transition-transform group-hover:translate-x-0.5">→</span>
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleGenerateReportFromResults()}
+                              disabled={isGeneratingReport || isSearching || searchResults.length === 0}
+                              className="px-3.5 py-1.5 rounded-xl bg-[#F26522] hover:bg-[#e05a1a] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>
+                                {isGeneratingReport
+                                  ? 'Generating Report...'
+                                  : generatedReport
+                                  ? 'Regenerate Report'
+                                  : 'Generate Report'}
+                              </span>
+                            </button>
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
+
+                        {/* Ranked Evidence Results Stream */}
+                        <div className="space-y-4">
+                          {searchResults.map((item) => {
+                            const isBookmarked = savedResearch.some((s) => s.sha256Hash === item.sha256Hash);
+                            const isWatched = watchlist.some((w) => w.symbol === item.companySymbol);
+
+                            return (
+                              <div
+                                key={item.docId}
+                                className="p-5 sm:p-6 rounded-2xl bg-white/90 backdrop-blur-md border border-black/5 hover:border-orange-300 hover:shadow-[0_6px_24px_rgba(242,101,34,0.08)] transition-all space-y-3.5"
+                              >
+                                {/* Result Title & Metadata */}
+                                <div className="flex items-start justify-between gap-4">
+                                  <div>
+                                    <div className="flex items-center gap-2 text-xs mb-1">
+                                      <span className="font-display font-bold text-gray-950 text-sm">
+                                        {item.companyName}
+                                      </span>
+                                      <span className="px-2.5 py-0.5 rounded-full bg-orange-50 text-[#F26522] border border-orange-200/80 font-mono text-[10px] font-bold">
+                                        {item.fiscalYear}
+                                      </span>
+                                      <span className="text-[10px] text-gray-400 font-mono">
+                                        {item.publicationDate}
+                                      </span>
+                                    </div>
+                                    <h3 className="text-sm font-semibold text-gray-900 leading-tight">
+                                      {highlightKeywords(item.sectionTitle, searchQuery, item.bm25Metrics?.matchingTerms)}
+                                    </h3>
+                                    <div className="text-[11px] text-gray-500 font-medium mt-0.5">
+                                      {item.filingTitle} (Section #{item.sectionNumber})
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                                    <span className="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-lg">
+                                      Relevance: {item.score.toFixed(2)}
+                                    </span>
+                                    <button
+                                      onClick={() => handleToggleSaveResearch(item)}
+                                      className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                                        isBookmarked
+                                          ? 'bg-orange-50 border-orange-200 text-[#F26522]'
+                                          : 'border-black/5 text-gray-400 hover:text-gray-900 hover:bg-black/5'
+                                      }`}
+                                      title={isBookmarked ? 'Remove bookmark' : 'Bookmark finding'}
+                                    >
+                                      <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-[#F26522]' : ''}`} />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Extracted Excerpt with Matched Term Highlights */}
+                                <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 text-xs text-gray-800 leading-relaxed font-normal">
+                                  "{highlightKeywords(item.snippet, searchQuery, item.bm25Metrics?.matchingTerms)}"
+                                </div>
+
+                                {/* Footer Actions */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/5 text-xs">
+                                  <span className="font-mono text-[10px] text-gray-400 flex items-center gap-1">
+                                    <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                    SHA-256: {item.sha256Hash.substring(0, 16)}...
+                                  </span>
+
+                                  <div className="flex items-center gap-4">
+                                    <button
+                                      onClick={() => handleToggleWatchlist(item.companySymbol, item.companyName, 'Indian Corporate')}
+                                      className="text-xs text-gray-500 hover:text-gray-950 flex items-center gap-1 font-medium transition-colors cursor-pointer"
+                                    >
+                                      <Star className={`w-3.5 h-3.5 ${isWatched ? 'text-[#F26522] fill-[#F26522]' : 'text-gray-400'}`} />
+                                      {isWatched ? 'Watching' : 'Watch Company'}
+                                    </button>
+                                    <button
+                                      onClick={() => setInspectedItem(item)}
+                                      className="text-xs font-semibold text-[#F26522] hover:text-[#e05a1a] flex items-center gap-1 group transition-colors cursor-pointer"
+                                    >
+                                      <span>Inspect Full Evidence</span>
+                                      <span className="transition-transform group-hover:translate-x-0.5">→</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1549,7 +2055,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                     </span>
                   </div>
                   <div className="p-4 rounded-xl bg-slate-50/90 border border-slate-200/80 text-xs leading-relaxed text-gray-900 font-normal">
-                    "{inspectedItem.snippet}"
+                    "{highlightKeywords(inspectedItem.snippet, searchQuery, inspectedItem.bm25Metrics?.matchingTerms)}"
                   </div>
                 </div>
 
@@ -1648,12 +2154,11 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                   <button
                     key={sym}
                     onClick={() => {
-                      setSelectedCompany(sym);
-                      if (sym !== 'ALL') {
-                        setScreenerSymbol(sym);
-                        fetchLiveFundamentals(sym).then((live) => {
-                          if (live) setScreenerFundamentals(live);
-                        });
+                      if (sym === 'ALL') {
+                        setDockedCompanies([]);
+                        setSelectedCompany('ALL');
+                      } else {
+                        switchCompanyScope(sym);
                       }
                       if (paletteQuery.trim()) {
                         handlePaletteSearch(paletteQuery);
@@ -1686,16 +2191,8 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                           type="button"
                           onClick={() => {
                             setCommandPaletteOpen(false);
-                            setSelectedCompany(c.symbol);
-                            setScreenerSymbol(c.symbol);
                             setHasSearched(true);
-                            setSearchSubView('dossier');
-                            fetchLiveFundamentals(c.symbol).then((live) => {
-                              if (live) {
-                                setScreenerFundamentals(live);
-                                if (live.metrics?.currentPrice) setLiveCmp(live.metrics.currentPrice);
-                              }
-                            });
+                            switchCompanyScope(c.symbol, { subView: 'dossier' });
                           }}
                           className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 hover:bg-orange-50 border border-slate-200/60 hover:border-orange-300 text-left transition-all cursor-pointer group"
                         >
@@ -1875,14 +2372,12 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
                           </span>
                           <button
                             onClick={() => {
-                              setSelectedCompany(item.symbol);
-                              setScreenerSymbol(item.symbol);
-                              const data = getCompanyFundamentals(item.symbol);
-                              setScreenerFundamentals(data);
-                              setLiveCmp(data.metrics.currentPrice);
                               setWatchlistDrawerOpen(false);
                               setActiveTab('console');
-                              handleRunSearch(`${item.name} quarterly financial results and margins`);
+                              switchCompanyScope(item.symbol, {
+                                subView: 'report',
+                                queryOverride: `${item.name} quarterly financial results and margins`,
+                              });
                             }}
                             className="text-xs font-semibold text-[#F26522] hover:underline cursor-pointer flex items-center gap-1"
                           >
@@ -2017,6 +2512,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
             </motion.div>
           </div>
         )}
+
       </AnimatePresence>
     </div>
   );
