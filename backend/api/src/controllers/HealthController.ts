@@ -13,6 +13,9 @@ export class HealthController {
 
     res.json({
       status: dbConnected ? 'HEALTHY' : 'DEGRADED',
+      runtime: 'Node.js + Express',
+      runtimeVersion: process.version,
+      parentPid: process.pid,
       timestamp: new Date().toISOString(),
       services: {
         database: {

@@ -5,6 +5,7 @@ import { companiesRouter } from './routes/companies.js';
 import { searchRouter } from './routes/search.js';
 import { jobsRouter } from './routes/jobs.js';
 import { marketRouter } from './market-data/index.js';
+import { mongoRouter } from './routes/mongo.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp(): Express {
@@ -19,6 +20,7 @@ export function createApp(): Express {
   app.use('/api', searchRouter);
   app.use('/api', jobsRouter);
   app.use('/api', marketRouter);
+  app.use('/api', mongoRouter);
 
   // Centralized Error Handling
   app.use(errorHandler);

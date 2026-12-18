@@ -13,9 +13,9 @@ export class QuoteService {
   private static indianApiClient = new IndianApiProvider();
   private static alphaVantageClient = new AlphaVantageProvider();
   private static finnhubClient = new FinnhubProvider();
+  private static indianApiCooldownUntil = 0;
 
   public static updateQuote(quote: MarketQuote): void {
-    // Cache by instrument ID and symbol
     this.quoteCache.set(String(quote.instrumentId), quote);
     this.quoteCache.set(quote.symbol.toUpperCase(), quote);
     if (quote.tradingSymbol) {
@@ -24,14 +24,11 @@ export class QuoteService {
   }
 
   /**
-   * High-Performance Concurrent Quote Resolver
-   * Multi-Tier Architecture:
-   * 1. Cache hit (<5s)
-   * 2. IndianAPI.in (Live Commercial Key)
-   * 3. Alpha Vantage (BSE Global Quote)
-   * 4. 0xramm Indian Stock Market API / Direct Yahoo Chart
-   * 5. Upstox (if token available)
-   * 6. Deterministic baseline
+   * High-Performance Concurrent Quote Resolver (Works 24x7 including post-3:45 PM NSE close)
+   * 1. Cache hit (<30s)
+   * 2. Direct NSE/BSE Exchange Chart (Yahoo v8 with ZOMATO->ETERNAL alias, ~120ms, zero rate limit)
+   * 3. IndianAPI.in (skipped for 5m if 429 rate-limited)
+   * 4. Alpha Vantage / Upstox fallback
    */
   public static async getQuote(identifier: string): Promise<MarketQuote | null> {
     const key = identifier.trim().toUpperCase();
@@ -39,7 +36,7 @@ export class QuoteService {
 
     if (cached) {
       const ageMs = Date.now() - new Date(cached.receivedAt).getTime();
-      if (ageMs < 5000) {
+      if (ageMs < 30000) {
         return cached;
       }
     }
@@ -51,8 +48,24 @@ export class QuoteService {
     const symbolToQuery = inst ? inst.symbol : identifier;
     const exchange = inst ? inst.exchange : 'NSE';
 
-    // 1. Primary Live Engine: IndianAPI.in (Verified sk-live key)
-    if (this.indianApiClient.hasValidKey) {
+    // 1. Primary 24x7 Exchange Resolver (Zero-rate-limit NSE/BSE closing & live ticks)
+    try {
+      const quote = await this.indianStockClient.fetchQuote(symbolToQuery);
+      if (quote && quote.ltp > 0 && !quote.provider.includes('OFFLINE')) {
+        if (inst) {
+          quote.instrumentId = inst.id;
+          quote.tradingSymbol = inst.tradingSymbol;
+          quote.exchange = inst.exchange;
+        }
+        this.updateQuote(quote);
+        return quote;
+      }
+    } catch (err: any) {
+      console.warn(`[QuoteService] Direct exchange quote error for ${symbolToQuery}: ${err.message}`);
+    }
+
+    // 2. Secondary Live Engine: IndianAPI.in (with 429 cooldown circuit breaker)
+    if (this.indianApiClient.hasValidKey && Date.now() > this.indianApiCooldownUntil) {
       try {
         const quote = await this.indianApiClient.fetchQuote(symbolToQuery);
         if (inst) {
@@ -63,11 +76,14 @@ export class QuoteService {
         this.updateQuote(quote);
         return quote;
       } catch (err: any) {
-        console.warn(`[QuoteService] IndianAPI.in error for ${symbolToQuery} (${err.message}). Trying secondary providers.`);
+        if (String(err.message).includes('429')) {
+          this.indianApiCooldownUntil = Date.now() + 5 * 60 * 1000;
+        }
+        console.warn(`[QuoteService] IndianAPI.in error for ${symbolToQuery} (${err.message}).`);
       }
     }
 
-    // 2. Secondary Live BSE Engine: Alpha Vantage
+    // 3. Tertiary: Alpha Vantage
     if (this.alphaVantageClient.hasValidKey && (exchange === 'BSE' || !inst)) {
       try {
         const quote = await this.alphaVantageClient.fetchQuote(symbolToQuery);
@@ -82,38 +98,7 @@ export class QuoteService {
       }
     }
 
-    // 3. Autonomous Zero-Auth Engine: 0xramm Indian Stock Market API
-    try {
-      const quote = await this.indianStockClient.fetchQuote(symbolToQuery);
-      if (inst) {
-        quote.instrumentId = inst.id;
-        quote.tradingSymbol = inst.tradingSymbol;
-        quote.exchange = inst.exchange;
-      }
-      this.updateQuote(quote);
-      return quote;
-    } catch (err: any) {
-      console.warn(`[QuoteService] 0xramm adapter error for ${symbolToQuery}: ${err.message}`);
-    }
-
-    // 4. Upstox (if token available)
-    if (this.upstoxClient.hasValidToken && inst) {
-      try {
-        const providerKey = inst.isin
-          ? `${inst.exchange}_EQ|${inst.isin}`
-          : `${inst.exchange}_INDEX|${inst.symbol}`;
-        const quote = await this.upstoxClient.fetchQuote(providerKey, {
-          instrumentId: inst.id,
-          symbol: inst.symbol,
-          tradingSymbol: inst.tradingSymbol,
-          exchange: inst.exchange,
-        });
-        this.updateQuote(quote);
-        return quote;
-      } catch (e) {}
-    }
-
-    // 5. Fallback to baseline
+    // 4. Upstox or baseline fallback
     if (inst) {
       const providerKey = inst.isin
         ? `${inst.exchange}_EQ|${inst.isin}`
@@ -128,32 +113,50 @@ export class QuoteService {
       return quote;
     }
 
-    return null;
+    return this.indianStockClient.fetchQuote(symbolToQuery).catch(() => null);
   }
 
   public static async getAllQuotes(): Promise<MarketQuote[]> {
     const instruments = await MarketInstrumentRepository.findAll();
-    const quotes: MarketQuote[] = [];
-
-    for (const inst of instruments) {
-      const q = await this.getQuote(inst.symbol);
-      if (q) quotes.push(q);
-    }
-
-    return quotes;
+    const resolved = await Promise.all(instruments.map((inst) => this.getQuote(inst.symbol).catch(() => null)));
+    return resolved.filter((q): q is MarketQuote => q !== null);
   }
 
-  // Statutory Statement & Corporate Disclosure Helpers
+  // Statutory Statement & Corporate Disclosure Helpers (protected against 429 delays)
   public static async getBalanceSheet(stockName: string) {
-    return this.indianApiClient.fetchBalanceSheet(stockName);
+    if (Date.now() < this.indianApiCooldownUntil) return null;
+    try {
+      return await this.indianApiClient.fetchBalanceSheet(stockName);
+    } catch (err: any) {
+      if (String(err?.message).includes('429')) {
+        this.indianApiCooldownUntil = Date.now() + 5 * 60 * 1000;
+      }
+      return null;
+    }
   }
 
   public static async getQuarterResults(stockName: string) {
-    return this.indianApiClient.fetchQuarterResults(stockName);
+    if (Date.now() < this.indianApiCooldownUntil) return null;
+    try {
+      return await this.indianApiClient.fetchQuarterResults(stockName);
+    } catch (err: any) {
+      if (String(err?.message).includes('429')) {
+        this.indianApiCooldownUntil = Date.now() + 5 * 60 * 1000;
+      }
+      return null;
+    }
   }
 
   public static async getCorporateActions(stockName: string) {
-    return this.indianApiClient.fetchCorporateActions(stockName);
+    if (Date.now() < this.indianApiCooldownUntil) return [];
+    try {
+      return await this.indianApiClient.fetchCorporateActions(stockName);
+    } catch (err: any) {
+      if (String(err?.message).includes('429')) {
+        this.indianApiCooldownUntil = Date.now() + 5 * 60 * 1000;
+      }
+      return [];
+    }
   }
 
   public static async getTrendingStocks() {

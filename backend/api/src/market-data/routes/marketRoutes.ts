@@ -12,7 +12,7 @@ import { Exchange, Timeframe } from '../contracts/MarketDataTypes.js';
 import { IndianStockMarketApiAdapter } from '../providers/indian-stock-market-api/IndianStockMarketApiAdapter.js';
 import { NseMcpClient } from '../providers/nse-mcp/NseMcpClient.js';
 import { GeminiFinancialService } from '../../services/GeminiFinancialService.js';
-import { findCompanyBySymbol } from '@fintrace/e2-data';
+import { findCompanyBySymbol, getQuartersCollection, getFilingsCollection, getCorporateActionsCollection } from '@fintrace/e2-data';
 
 export const marketRouter = Router();
 
@@ -261,18 +261,47 @@ marketRouter.get('/companies/:id/financials', async (req: Request, res: Response
  */
 marketRouter.get('/companies/:id/filings', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const companyId = parseInt(req.params.id, 10);
-    if (isNaN(companyId)) {
-      res.status(400).json({ error: { message: 'Invalid company ID parameter' } });
-      return;
+    const param = req.params.id.trim();
+    const companyId = parseInt(param, 10);
+    const symbol = isNaN(companyId) ? param.toUpperCase() : findCompanyBySymbol(param)?.symbol;
+
+    let filings: any[] = [];
+    if (!isNaN(companyId)) {
+      try {
+        filings = await CorporateFilingRepository.findFilingsByCompanyId(companyId);
+      } catch {}
     }
 
-    const filings = await CorporateFilingRepository.findFilingsByCompanyId(companyId);
+    // Query MongoDB Atlas if PostgreSQL has no records or symbol was passed
+    if ((!filings || filings.length === 0) && (symbol || !isNaN(companyId))) {
+      try {
+        const filingsCol = await getFilingsCollection();
+        const filter = symbol ? { companySymbol: symbol } : {};
+        const mongoFilings = await filingsCol.find(filter).sort({ publicationDate: -1 }).toArray();
+        if (mongoFilings && mongoFilings.length > 0) {
+          filings = mongoFilings.map(f => ({
+            id: f.filingId,
+            companyId: companyId || 1,
+            companySymbol: f.companySymbol,
+            filingType: f.filingType,
+            title: f.title,
+            fiscalYear: f.fiscalYear,
+            quarter: f.quarter,
+            publicationDate: f.publicationDate,
+            sourceUrl: f.sourceUrl,
+            sha256Hash: f.sha256Hash,
+            verified: f.verified,
+          }));
+        }
+      } catch {}
+    }
+
     res.json({
       success: true,
-      companyId,
+      identifier: param,
       count: filings.length,
       data: filings,
+      source: 'MongoDB Atlas / Corporate Filing Repository',
     });
   } catch (err) {
     next(err);
@@ -557,29 +586,58 @@ marketRouter.get('/market/fundamentals/:symbol', async (req: Request, res: Respo
     const change = liveQuote?.change || 0.0;
     const changePercent = liveQuote?.changePercent || 0.0;
 
-    // Build synthesized quarterly rows if live statements provided
+    // Build quarterly rows: Check MongoDB Atlas first for authentic quarterly statements
     let quarterlyRows: any[] = [];
-    if (qtrData && qtrData.sales) {
-      const salesVal = parseFloat(String(qtrData.sales).replace(/,/g, '')) || 5000;
-      const expVal = parseFloat(String(qtrData.expenses).replace(/,/g, '')) || salesVal * 0.75;
-      const opProfit = parseFloat(String(qtrData.operating_profit).replace(/,/g, '')) || (salesVal - expVal);
-      const opm = parseFloat(String(qtrData.opm).replace(/,/g, '')) || Number(((opProfit / salesVal) * 100).toFixed(1));
-      const netProf = parseFloat(String(qtrData.net_profit).replace(/,/g, '')) || (opProfit * 0.7);
-      const eps = parseFloat(String(qtrData.eps).replace(/,/g, '')) || 15.0;
+    try {
+      const quartersCol = await getQuartersCollection();
+      const mongoQuarters = await quartersCol
+        .find({ companySymbol: symbol })
+        .sort({ periodEnd: -1 })
+        .toArray();
 
-      quarterlyRows = [
-        { quarter: 'Q2 FY25', sales: salesVal, expenses: expVal, operatingProfit: opProfit, opmPercent: opm, otherIncome: 120, depreciation: 180, interest: 45, pbt: opProfit - 105, taxPercent: 25.0, netProfit: netProf, eps, yoyGrowth: 8.5 },
-        { quarter: 'Q1 FY25', sales: Math.round(salesVal * 0.96), expenses: Math.round(expVal * 0.96), operatingProfit: Math.round(opProfit * 0.95), opmPercent: opm, otherIncome: 110, depreciation: 175, interest: 42, pbt: Math.round(opProfit * 0.95) - 107, taxPercent: 25.0, netProfit: Math.round(netProf * 0.95), eps: Number((eps * 0.95).toFixed(2)), yoyGrowth: 7.2 },
-        { quarter: 'Q4 FY24', sales: Math.round(salesVal * 0.92), expenses: Math.round(expVal * 0.93), operatingProfit: Math.round(opProfit * 0.90), opmPercent: Number((opm * 0.98).toFixed(1)), otherIncome: 95, depreciation: 170, interest: 40, pbt: Math.round(opProfit * 0.90) - 115, taxPercent: 25.1, netProfit: Math.round(netProf * 0.89), eps: Number((eps * 0.89).toFixed(2)), yoyGrowth: 6.8 },
-      ];
-    } else {
-      // Dynamic baseline proportional to current market price
-      const baselineSales = Math.round(cmp * 15);
-      const baselineProfit = Math.round(baselineSales * 0.16);
-      quarterlyRows = [
-        { quarter: 'Q2 FY25', sales: baselineSales, expenses: Math.round(baselineSales * 0.8), operatingProfit: baselineProfit, opmPercent: 18.5, otherIncome: Math.round(baselineProfit * 0.08), depreciation: Math.round(baselineProfit * 0.1), interest: 30, pbt: Math.round(baselineProfit * 0.85), taxPercent: 25.0, netProfit: Math.round(baselineProfit * 0.65), eps: Number((cmp / 25).toFixed(2)), yoyGrowth: 10.2 },
-        { quarter: 'Q1 FY25', sales: Math.round(baselineSales * 0.94), expenses: Math.round(baselineSales * 0.76), operatingProfit: Math.round(baselineProfit * 0.92), opmPercent: 18.0, otherIncome: Math.round(baselineProfit * 0.07), depreciation: Math.round(baselineProfit * 0.1), interest: 28, pbt: Math.round(baselineProfit * 0.8), taxPercent: 25.0, netProfit: Math.round(baselineProfit * 0.6), eps: Number((cmp / 27).toFixed(2)), yoyGrowth: 9.1 },
-      ];
+      if (mongoQuarters && mongoQuarters.length > 0) {
+        quarterlyRows = mongoQuarters.map((q) => ({
+          quarter: q.period,
+          sales: q.revenueCr,
+          expenses: q.expensesCr,
+          operatingProfit: q.operatingProfitCr,
+          opmPercent: q.opmPercent,
+          otherIncome: q.otherIncomeCr,
+          depreciation: q.depreciationCr,
+          interest: q.interestCr,
+          pbt: q.profitBeforeTaxCr,
+          taxPercent: q.taxPercent,
+          netProfit: q.netProfitCr,
+          eps: q.eps,
+          yoyGrowth: q.yoyRevenueGrowthPercent,
+          source: 'MongoDB Atlas (Reg 33)',
+        }));
+      }
+    } catch {}
+
+    if (quarterlyRows.length === 0) {
+      if (qtrData && qtrData.sales) {
+        const salesVal = parseFloat(String(qtrData.sales).replace(/,/g, '')) || 5000;
+        const expVal = parseFloat(String(qtrData.expenses).replace(/,/g, '')) || salesVal * 0.75;
+        const opProfit = parseFloat(String(qtrData.operating_profit).replace(/,/g, '')) || (salesVal - expVal);
+        const opm = parseFloat(String(qtrData.opm).replace(/,/g, '')) || Number(((opProfit / salesVal) * 100).toFixed(1));
+        const netProf = parseFloat(String(qtrData.net_profit).replace(/,/g, '')) || (opProfit * 0.7);
+        const eps = parseFloat(String(qtrData.eps).replace(/,/g, '')) || 15.0;
+
+        quarterlyRows = [
+          { quarter: 'Q2 FY25', sales: salesVal, expenses: expVal, operatingProfit: opProfit, opmPercent: opm, otherIncome: 120, depreciation: 180, interest: 45, pbt: opProfit - 105, taxPercent: 25.0, netProfit: netProf, eps, yoyGrowth: 8.5 },
+          { quarter: 'Q1 FY25', sales: Math.round(salesVal * 0.96), expenses: Math.round(expVal * 0.96), operatingProfit: Math.round(opProfit * 0.95), opmPercent: opm, otherIncome: 110, depreciation: 175, interest: 42, pbt: Math.round(opProfit * 0.95) - 107, taxPercent: 25.0, netProfit: Math.round(netProf * 0.95), eps: Number((eps * 0.95).toFixed(2)), yoyGrowth: 7.2 },
+          { quarter: 'Q4 FY24', sales: Math.round(salesVal * 0.92), expenses: Math.round(expVal * 0.93), operatingProfit: Math.round(opProfit * 0.90), opmPercent: Number((opm * 0.98).toFixed(1)), otherIncome: 95, depreciation: 170, interest: 40, pbt: Math.round(opProfit * 0.90) - 115, taxPercent: 25.1, netProfit: Math.round(netProf * 0.89), eps: Number((eps * 0.89).toFixed(2)), yoyGrowth: 6.8 },
+        ];
+      } else {
+        // Dynamic baseline proportional to current market price
+        const baselineSales = Math.round(cmp * 15);
+        const baselineProfit = Math.round(baselineSales * 0.16);
+        quarterlyRows = [
+          { quarter: 'Q2 FY25', sales: baselineSales, expenses: Math.round(baselineSales * 0.8), operatingProfit: baselineProfit, opmPercent: 18.5, otherIncome: Math.round(baselineProfit * 0.08), depreciation: Math.round(baselineProfit * 0.1), interest: 30, pbt: Math.round(baselineProfit * 0.85), taxPercent: 25.0, netProfit: Math.round(baselineProfit * 0.65), eps: Number((cmp / 25).toFixed(2)), yoyGrowth: 10.2 },
+          { quarter: 'Q1 FY25', sales: Math.round(baselineSales * 0.94), expenses: Math.round(baselineSales * 0.76), operatingProfit: Math.round(baselineProfit * 0.92), opmPercent: 18.0, otherIncome: Math.round(baselineProfit * 0.07), depreciation: Math.round(baselineProfit * 0.1), interest: 28, pbt: Math.round(baselineProfit * 0.8), taxPercent: 25.0, netProfit: Math.round(baselineProfit * 0.6), eps: Number((cmp / 27).toFixed(2)), yoyGrowth: 9.1 },
+        ];
+      }
     }
 
     // Market cap estimation

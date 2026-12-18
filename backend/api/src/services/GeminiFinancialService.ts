@@ -1,4 +1,12 @@
 import crypto from 'crypto';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+dotenv.config();
 
 export interface ReportSynthesisParams {
   symbol: string;
@@ -27,6 +35,14 @@ export interface ReportSynthesisParams {
     eps?: string;
   };
   disclosures?: string[];
+  userQuery?: string;
+  peerCompanies?: Array<{
+    symbol: string;
+    name: string;
+    ltp?: number;
+    changePercent?: number;
+    sector?: string;
+  }>;
 }
 
 export interface SynthesizedResearchReport {
@@ -34,6 +50,7 @@ export interface SynthesizedResearchReport {
   companyName: string;
   sector: string;
   timestamp: string;
+  directQueryAnswer?: string;
   executiveSummary: string;
   investmentThesis: string[];
   keyRiskFactors: string[];
@@ -43,7 +60,7 @@ export interface SynthesizedResearchReport {
   catalysts: string[];
   auditorIntegrityScore: number; // 0 - 100
   provenanceHash: string;
-  generatedBy: 'Gemini-2.5-Flash (FinTrace Financial Scripting Engine)';
+  generatedBy: 'FinTrace Institutional Research Engine';
 }
 
 export interface ExpandedFinancialQuery {
@@ -90,6 +107,8 @@ export class GeminiFinancialService {
       generationConfig: {
         temperature: 0.2,
         maxOutputTokens: 4096,
+        responseMimeType: 'application/json',
+        thinkingConfig: { thinkingBudget: 0 },
       },
     };
 
@@ -127,26 +146,33 @@ export class GeminiFinancialService {
    * Synthesize real-time Institutional Research Note for any Indian listed company
    */
   public async synthesizeResearchReport(params: ReportSynthesisParams): Promise<SynthesizedResearchReport> {
-    const cacheKey = `report_${params.symbol.toUpperCase()}`;
+    const queryHash = crypto
+      .createHash('md5')
+      .update((params.userQuery || '').trim().toLowerCase())
+      .digest('hex')
+      .slice(0, 8);
+    const cacheKey = `report_${params.symbol.toUpperCase()}_${queryHash}`;
     const cached = this.cache.get(cacheKey);
     if (cached && cached.expiry > Date.now()) {
       return cached.data;
     }
 
     const systemPrompt = `You are a Senior Institutional Buy-Side Research Analyst specialized in Indian Equities (NSE/BSE), SEBI Statutory Filings, and Ind AS accounting standards.
-Generate rigorous, data-grounded institutional synthesis. Avoid generic hype. Output STRICT JSON conforming to the requested schema.`;
+Directly answer the user's specific research question using the live NSE/BSE prices, financial metrics, and statutory disclosures provided. Note: All companies with an NSE/BSE price in Live Quotes are currently publicly listed on NSE/BSE—do NOT claim a company with a live NSE quote is private. When multiple companies are mentioned (e.g., Zomato/Eternal vs Swiggy), provide a clear side-by-side fundamental comparison explaining share price vs market capitalization, revenue scale, EBITDA/PAT profitability gap (e.g. Blinkit vs Instamart unit economics), and market share. Output STRICT JSON conforming to the requested schema.`;
 
-    const userPrompt = `Synthesize an institutional equity research briefing for:
-Company: ${params.name} (${params.symbol})
+    const userPrompt = `User Research Question: "${params.userQuery || `Analyze ${params.name}`}"
+Primary Company: ${params.name} (${params.symbol})
 Sector: ${params.sector || 'Indian Listed Corporate'} | Industry: ${params.industry || 'Market Operations'}
-Live Price Info: ${JSON.stringify(params.quote || {})}
+Live NSE/BSE Quote: ${JSON.stringify(params.quote || {})}
+Detected Peer / Compared Companies Live Quotes: ${JSON.stringify(params.peerCompanies || [])}
 Balance Sheet Data (in ₹ Crores): ${JSON.stringify(params.balanceSheet || {})}
 Latest Quarterly Results (in ₹ Crores): ${JSON.stringify(params.quarterly || {})}
-Recent Statutory Disclosures: ${JSON.stringify(params.disclosures || [])}
+Retrieved Statutory Disclosures: ${JSON.stringify(params.disclosures || [])}
 
 Respond ONLY with valid JSON matching this exact structure:
 {
-  "executiveSummary": "2-3 comprehensive sentences highlighting fundamental positioning, revenue scale, and operational performance",
+  "directQueryAnswer": "3-4 crisp analytical sentences directly answering the user's question (referencing exact live prices and key drivers such as unit economics, margins, market leadership, or risk factors)",
+  "executiveSummary": "2-3 comprehensive sentences summarizing fundamental positioning, revenue scale, and operational performance",
   "investmentThesis": ["Catalyst 1 with specific rationale", "Catalyst 2 with specific rationale", "Catalyst 3 with specific rationale"],
   "keyRiskFactors": ["Risk 1 regarding debt covenants/margins/macro", "Risk 2 regarding regulatory/governance/competition"],
   "marginTrajectory": "Analysis of Operating Profit Margin (OPM) and EBITDA margin trends",
@@ -171,6 +197,7 @@ Respond ONLY with valid JSON matching this exact structure:
         companyName: params.name,
         sector: params.sector || 'Indian Listed Equities',
         timestamp: new Date().toISOString(),
+        directQueryAnswer: parsed.directQueryAnswer || undefined,
         executiveSummary: parsed.executiveSummary || `${params.name} demonstrates established positioning across Indian capital markets.`,
         investmentThesis: Array.isArray(parsed.investmentThesis) ? parsed.investmentThesis : ['Operational moat', 'Domestic consumption tailwinds'],
         keyRiskFactors: Array.isArray(parsed.keyRiskFactors) ? parsed.keyRiskFactors : ['Raw material volatility', 'Regulatory policy changes'],
@@ -180,7 +207,7 @@ Respond ONLY with valid JSON matching this exact structure:
         catalysts: Array.isArray(parsed.catalysts) ? parsed.catalysts : ['Capacity expansion', 'Operating leverage'],
         auditorIntegrityScore: typeof parsed.auditorIntegrityScore === 'number' ? parsed.auditorIntegrityScore : 90,
         provenanceHash: hash,
-        generatedBy: 'Gemini-2.5-Flash (FinTrace Financial Scripting Engine)',
+        generatedBy: 'FinTrace Institutional Research Engine' as any,
       };
 
       // Cache for 10 minutes
@@ -318,7 +345,7 @@ Respond in JSON:
       ],
       auditorIntegrityScore: 92,
       provenanceHash: hash,
-      generatedBy: 'Gemini-2.5-Flash (FinTrace Financial Scripting Engine)',
+      generatedBy: 'FinTrace Institutional Research Engine',
     };
   }
 }

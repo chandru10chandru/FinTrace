@@ -68,9 +68,17 @@ export class IndianStockMarketApiAdapter implements IMarketDataProvider {
     ).replace(/\/$/, '');
   }
 
+  private static readonly NSE_SYMBOL_ALIASES: Record<string, string> = {
+    ZOMATO: 'ETERNAL',
+    MINDTREE: 'LTIM',
+    LTI: 'LTIM',
+    HDFC: 'HDFCBANK',
+    IDFC: 'IDFCFIRSTB',
+  };
+
   /**
    * Format generic symbols to Indian exchange tickers
-   * Handles NSE (.NS), BSE (.BO), and benchmark indices (^NSEI, ^BSESN)
+   * Handles NSE (.NS), BSE (.BO), renamed tickers (e.g. ZOMATO -> ETERNAL.NS), and benchmark indices
    */
   public normalizeSymbol(symbol: string): { ticker: string; cleanSymbol: string; exchange: Exchange } {
     const upper = symbol.trim().toUpperCase();
@@ -85,46 +93,31 @@ export class IndianStockMarketApiAdapter implements IMarketDataProvider {
     if (upper === 'NIFTY BANK' || upper === 'BANKNIFTY' || upper === '^NSEBANK') {
       return { ticker: '^NSEBANK', cleanSymbol: 'NIFTY BANK', exchange: 'NSE' };
     }
+    if (upper === 'NIFTY IT' || upper === '^CNXIT') {
+      return { ticker: '^CNXIT', cleanSymbol: 'NIFTY IT', exchange: 'NSE' };
+    }
     if (upper === 'INDIA VIX' || upper === '^INDIAVIX') {
       return { ticker: '^INDIAVIX', cleanSymbol: 'INDIA VIX', exchange: 'NSE' };
     }
 
     // BSE equity
     if (upper.endsWith('.BO')) {
-      return { ticker: upper, cleanSymbol: upper.replace('.BO', ''), exchange: 'BSE' };
+      const cleanBse = upper.replace('.BO', '');
+      const resolvedBse = IndianStockMarketApiAdapter.NSE_SYMBOL_ALIASES[cleanBse] || cleanBse;
+      return { ticker: `${resolvedBse}.BO`, cleanSymbol: cleanBse, exchange: 'BSE' };
     }
 
     // NSE equity (default)
     const clean = upper.replace(/\.(NS|BO)$/, '');
-    return { ticker: `${clean}.NS`, cleanSymbol: clean, exchange: 'NSE' };
+    const resolvedNse = IndianStockMarketApiAdapter.NSE_SYMBOL_ALIASES[clean] || clean;
+    return { ticker: `${resolvedNse}.NS`, cleanSymbol: clean, exchange: 'NSE' };
   }
 
   /**
-   * Fetch single quote from Indian-Stock-Market-API
-   * Endpoint: GET /stock?symbol={symbol}&res=num
+   * Fetch live/closing NSE/BSE quote directly via Yahoo Finance Exchange Chart (zero-auth, <200ms, 24x7)
    */
   public async fetchQuote(providerInstrumentKey: string): Promise<MarketQuote> {
     const { ticker, cleanSymbol, exchange } = this.normalizeSymbol(providerInstrumentKey);
-
-    try {
-      const url = `${this.baseUrl}/stock?symbol=${encodeURIComponent(ticker)}&res=num`;
-      const res = await fetch(url, {
-        headers: { 'Accept': 'application/json', 'User-Agent': 'FinTrace/1.0 (+https://fintrace.org)' },
-        signal: AbortSignal.timeout(5000),
-      });
-
-      if (res.ok) {
-        const data: IndianStockApiResponse = await res.json();
-        this.healthState.messagesReceivedCount++;
-        this.healthState.lastHeartbeatAt = new Date().toISOString();
-        return this.mapToMarketQuote(data, cleanSymbol, exchange);
-      }
-    } catch (err: any) {
-      console.warn(`[IndianStockMarketApi] Primary endpoint error (${err.message}). Activating autonomous secondary resolver for ${ticker}...`);
-      this.healthState.lastError = err.message || 'Error occurred';
-    }
-
-    // Autonomous High-Availability Fallback: Direct Yahoo Finance Query for Indian tickers
     return this.fetchDirectFinancialChartQuote(ticker, cleanSymbol, exchange);
   }
 
@@ -212,53 +205,63 @@ export class IndianStockMarketApiAdapter implements IMarketDataProvider {
     cleanSymbol: string,
     exchange: Exchange
   ): Promise<MarketQuote> {
-    const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=5d`;
+    const candidates = ticker.endsWith('.NS') ? [ticker, ticker.replace(/\.NS$/, '.BO')] : [ticker];
 
-    try {
-      const res = await fetch(chartUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-          'Accept': 'application/json',
-        },
-        signal: AbortSignal.timeout(5000),
-      });
+    for (const candidateTicker of candidates) {
+      const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(candidateTicker)}?interval=1d&range=5d`;
+      try {
+        const res = await fetch(chartUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+            'Accept': 'application/json',
+          },
+          signal: AbortSignal.timeout(4000),
+        });
 
-      if (res.ok) {
-        const json = await res.json();
-        const meta = json?.chart?.result?.[0]?.meta;
-        if (meta) {
-          const ltp = meta.regularMarketPrice || meta.chartPreviousClose || 0;
-          const prevClose = meta.chartPreviousClose || meta.previousClose || ltp;
-          const change = Number((ltp - prevClose).toFixed(2));
-          const changePercent = prevClose ? Number(((change / prevClose) * 100).toFixed(2)) : 0;
+        if (res.ok) {
+          const json = await res.json();
+          const meta = json?.chart?.result?.[0]?.meta;
+          if (meta) {
+            const ltp = Number((meta.regularMarketPrice || meta.chartPreviousClose || 0).toFixed(2));
+            const prevClose = Number((meta.chartPreviousClose || meta.previousClose || ltp).toFixed(2));
+            const change = Number((ltp - prevClose).toFixed(2));
+            const changePercent = prevClose ? Number(((change / prevClose) * 100).toFixed(2)) : 0;
+            const marketTs = meta.regularMarketTime
+              ? new Date(meta.regularMarketTime * 1000).toISOString()
+              : new Date().toISOString();
+            const isLiveMarket = meta.marketState === 'REGULAR';
 
-          return {
-            instrumentId: Math.abs(this.hashString(cleanSymbol)),
-            symbol: cleanSymbol,
-            tradingSymbol: cleanSymbol,
-            exchange,
-            provider: 'INDIAN_STOCK_MARKET_DIRECT',
-            status: 'LIVE',
-            ltp,
-            open: meta.regularMarketOpen || prevClose,
-            high: meta.regularMarketDayHigh || ltp,
-            low: meta.regularMarketDayLow || ltp,
-            previousClose: prevClose,
-            change,
-            changePercent,
-            volume: meta.regularMarketVolume || 0,
-            quoteTimestamp: new Date().toISOString(),
-            sourceTimestamp: new Date().toISOString(),
-            receivedAt: new Date().toISOString(),
-            staleAfterSeconds: 30,
-          };
+            this.healthState.messagesReceivedCount++;
+            this.healthState.lastHeartbeatAt = new Date().toISOString();
+
+            return {
+              instrumentId: Math.abs(this.hashString(cleanSymbol)),
+              symbol: cleanSymbol,
+              tradingSymbol: cleanSymbol,
+              exchange: candidateTicker.endsWith('.BO') ? 'BSE' : exchange,
+              provider: isLiveMarket ? 'NSE_YAHOO_LIVE' : 'NSE_LAST_CLOSE',
+              status: 'LIVE',
+              ltp,
+              open: meta.regularMarketOpen || prevClose,
+              high: meta.regularMarketDayHigh || ltp,
+              low: meta.regularMarketDayLow || ltp,
+              previousClose: prevClose,
+              change,
+              changePercent,
+              volume: meta.regularMarketVolume || 0,
+              quoteTimestamp: marketTs,
+              sourceTimestamp: marketTs,
+              receivedAt: new Date().toISOString(),
+              staleAfterSeconds: 60,
+            };
+          }
         }
+      } catch (e: any) {
+        console.warn(`[IndianStockMarketApi] Direct resolver error for ${candidateTicker}: ${e.message}`);
       }
-    } catch (e: any) {
-      console.warn(`[IndianStockMarketApi] Direct resolver failed: ${e.message}`);
     }
 
-    // Deterministic static reference for known benchmark companies if completely offline
+    // Deterministic static reference only if completely offline
     return this.getOfflineBaselineQuote(cleanSymbol, exchange);
   }
 

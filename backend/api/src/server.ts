@@ -21,13 +21,15 @@ async function startServer() {
   const isConnected = await checkConnection();
   if (isConnected) {
     console.log('[E4:Server] Connected to PostgreSQL successfully.');
-    try {
-      await SearchEngineService.hydrate();
-    } catch (err) {
-      console.warn('[E4:Server] Could not hydrate index on boot:', err);
-    }
   } else {
-    console.warn('[E4:Server] PostgreSQL is not reachable. Operating in degraded mode.');
+    console.warn('[E4:Server] PostgreSQL is not reachable. Operating in dual-mode with MongoDB Atlas & in-memory store.');
+  }
+
+  try {
+    const indexedCount = await SearchEngineService.hydrate();
+    console.log(`[E4:Server] E1 Inverted Index active with ${indexedCount} searchable filing sections.`);
+  } catch (err) {
+    console.warn('[E4:Server] Could not hydrate index on boot:', err);
   }
 
   // Pre-spawn isolated background worker
