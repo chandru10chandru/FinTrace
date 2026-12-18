@@ -61,6 +61,10 @@ export class ProcessManager {
       await this.handleWorkerMessage(msg);
     });
 
+    this.workerProcess.on('error', (err) => {
+      console.warn(`[E3:ProcessManager] Worker PID ${this.workerProcess?.pid} error:`, err.message);
+    });
+
     this.workerProcess.on('exit', (code, signal) => {
       console.warn(`[E3:ProcessManager] Worker PID ${this.workerProcess?.pid} exited with code ${code}, signal ${signal}`);
       this.workerStatus = 'TERMINATED';
@@ -126,13 +130,17 @@ export class ProcessManager {
     if (this.workerProcess) {
       console.log(`[E3:ProcessManager] Sending SHUTDOWN to worker PID: ${this.workerProcess.pid}`);
       try {
-        this.workerProcess.send({ type: 'SHUTDOWN' } as ParentToWorkerMessage);
+        if (this.workerProcess.connected) {
+          this.workerProcess.send({ type: 'SHUTDOWN' } as ParentToWorkerMessage);
+        }
       } catch (err) {
-        // Process might already be closed
+        // Process might already be closed or channel severed
       }
       setTimeout(() => {
         if (this.workerProcess && !this.workerProcess.killed) {
-          this.workerProcess.kill('SIGKILL');
+          try {
+            this.workerProcess.kill('SIGKILL');
+          } catch (_) {}
         }
         this.workerProcess = null;
         this.workerStatus = 'TERMINATED';

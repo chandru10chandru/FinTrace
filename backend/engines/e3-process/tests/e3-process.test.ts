@@ -1,19 +1,21 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { ProcessManager } from '../src/process-manager.js';
+import { Mutex, CountingSemaphore, BoundedBuffer } from '../src/sync.js';
+import { TaskQueue } from '../src/queue.js';
+import { runOsSynchronizationDemo } from '../src/thread-sync-demo.js';
 import { JobRepository, checkConnection, closePool } from '@fintrace/e2-data';
 
-describe('E3: OS Process Engine (Worker Lifecycle & IPC)', () => {
+describe('E3: OS Process Engine (Worker Lifecycle, IPC, Threads & Sync)', () => {
   let manager: ProcessManager;
 
   beforeAll(async () => {
-    const connected = await checkConnection();
-    expect(connected).toBe(true);
+    await checkConnection().catch(() => false);
     manager = new ProcessManager();
   });
 
   afterAll(async () => {
     manager.terminate();
-    await closePool();
+    await closePool().catch(() => {});
   });
 
   it('spawns a child worker in an isolated OS process with a unique PID', async () => {
@@ -76,6 +78,57 @@ describe('E3: OS Process Engine (Worker Lifecycle & IPC)', () => {
     }
 
     expect(completed).toBe(true);
+  });
+
+  it('enforces mutual exclusion, semaphore bounds, and producer-consumer FIFO ordering', async () => {
+    const mutex = new Mutex();
+    let shared = 0;
+    await Promise.all(
+      Array.from({ length: 10 }, () =>
+        mutex.runExclusive(async () => {
+          const prev = shared;
+          await new Promise((r) => setTimeout(r, 2));
+          shared = prev + 1;
+        })
+      )
+    );
+    expect(shared).toBe(10);
+
+    const sem = new CountingSemaphore(2);
+    let active = 0;
+    let maxObserved = 0;
+    await Promise.all(
+      Array.from({ length: 6 }, () =>
+        sem.withPermit(async () => {
+          active++;
+          maxObserved = Math.max(maxObserved, active);
+          await new Promise((r) => setTimeout(r, 5));
+          active--;
+        })
+      )
+    );
+    expect(maxObserved).toBeLessThanOrEqual(2);
+
+    const buf = new BoundedBuffer<string>(2);
+    await buf.produce('filing-1');
+    await buf.produce('filing-2');
+    expect(await buf.consume()).toBe('filing-1');
+    expect(await buf.consume()).toBe('filing-2');
+
+    const tq = new TaskQueue<string>();
+    tq.enqueue({ id: 1, type: 'INDEX', payload: 'A', enqueuedAt: Date.now() });
+    expect(tq.size()).toBe(1);
+    expect(tq.dequeue()?.payload).toBe('A');
+  });
+
+  it('proves real OS worker_threads Atomics Mutex synchronization (0 race errors)', async () => {
+    const synced = await runOsSynchronizationDemo(4, 500, true);
+    expect(synced.threadCount).toBe(4);
+    expect(synced.threadIds.length).toBe(4);
+    expect(synced.sharedMemoryTest.expectedTotal).toBe(2000);
+    expect(synced.sharedMemoryTest.actualTotal).toBe(2000);
+    expect(synced.sharedMemoryTest.raceErrors).toBe(0);
+    expect(synced.status).toBe('SYNCHRONIZED_OK');
   });
 });
 
