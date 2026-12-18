@@ -16,3 +16,8 @@ coverage/
 !docs/engine-specifications/*.pdf
 
 *.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
+prt.txt
+
